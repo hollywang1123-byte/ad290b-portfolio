@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>暫定外觀模擬器 / Provisional Exterior Simulator</title>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --accent-color: #0284c7;
+      --accent-hover: #0369a1;
+      --warning-bg: #fef2f2;
+      --warning-border: #fecaca;
+      --warning-text: #dc2626;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #16a34a;
+      --centerline-color: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Disclaimer Banner */
+    .disclaimer-banner {
+      background-color: #334155;
+      color: #f8fafc;
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .disclaimer-zh {
+      font-weight: 600;
+    }
+    .disclaimer-en {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Main Layout */
+    .main-container {
+      display: grid;
+      grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      min-width: 0;
+    }
+
+    .left-panel {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .left-panel {
+        position: static;
+      }
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title span.sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    /* Status Warnings */
+    .alert-box {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .alert-danger {
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+    }
+    .alert-success {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Tables */
+    .param-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .group-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-color);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .param-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .param-table th, .param-table td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    .param-table th {
+      background-color: #f1f5f9;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .param-table tr.problem {
+      background-color: var(--warning-bg);
+    }
+
+    .param-code {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .radius-strong {
+      color: var(--accent-color);
+      font-weight: 700;
+    }
+
+    .param-error {
+      color: var(--warning-text);
+      font-size: 11px;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-confirmed { background: #e0f2fe; color: #0369a1; }
+    .badge-derived { background: #f3e8ff; color: #6b21a8; }
+    .badge-unknown { background: #fef3c7; color: #92400e; }
+
+    /* Inputs & Controls */
+    input[type="number"] {
+      width: 72px;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+    input[type="number"][aria-invalid="true"] {
+      border-color: var(--warning-text);
+      background-color: #fff;
+    }
+    input[readonly] {
+      background-color: #f1f5f9;
+      color: var(--text-secondary);
+      border-color: transparent;
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #ffffff;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    select:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+
+    .blank-cell {
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 12px;
+    }
+
+    .note-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+
+    .meta-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* SVG Viewport */
+    .svg-container {
+      width: 100%;
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .svg-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Sub-grids inside panels */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 768px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-card {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .info-card h4 {
+      font-size: 13px;
+      color: var(--accent-color);
+      margin-bottom: 6px;
+    }
+    .info-card p {
+      margin-bottom: 6px;
+    }
+    .info-card .unknown-text {
+      color: #92400e;
+    }
+
+    .legend-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+    .legend-box b {
+      color: var(--text-primary);
+    }
+
+    /* Export Panel */
+    .export-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .export-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .live-preview-box {
+      background-color: #f1f5f9;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .live-preview-box h4 {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    #liveSheet {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+      min-height: 120px;
+    }
+    #liveSheet svg {
+      width: 100%;
+      height: auto;
+      max-height: 75vh;
+      display: block;
+    }
+    .export-help {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+    .export-help ol {
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Disclaimer Banner -->
+  <div class="disclaimer-banner">
+    <div class="disclaimer-zh">暫定外觀模擬器：用於檢查參數與比例，不能取代正式工程圖。</div>
+    <div class="disclaimer-en">Provisional exterior simulator: for checking parameters and proportions, not a final engineering drawing.</div>
+  </div>
+
+  <div class="main-container">
+
+    <!-- Left Panel: Parameters Control -->
+    <aside class="panel left-panel">
+      <div class="panel-title">
+        參數控制 <span class="sub">Parameters Control</span>
+      </div>
+
+      <div id="alertBox" class="alert-box alert-success" role="status">等待檢查</div>
+
+      <div class="param-group">
+        <div class="group-header">已確認參數 / Confirmed Parameters</div>
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>編碼</th>
+              <th>對應部位</th>
+              <th>數值</th>
+              <th>單位</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="paramBody"></tbody>
+        </table>
+      </div>
+
+      <div class="param-group">
+        <div class="group-header">導出參數 / Derived Parameters</div>
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>編碼</th>
+              <th>計算公式 / 對應部位</th>
+              <th>數值</th>
+              <th>單位</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="param-code">D-01</td>
+              <td>分段總高度 (65 + P04 + P10)</td>
+              <td><input type="number" id="D_01" value="480" readonly></td>
+              <td>mm</td>
+              <td><span class="badge badge-derived">Derived</span></td>
+            </tr>
+            <tr>
+              <td class="param-code">D-02</td>
+              <td>總高差值 (P01 − D-01)</td>
+              <td><input type="number" id="D_02" value="0" readonly></td>
+              <td>mm</td>
+              <td><span class="badge badge-derived">Derived</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="meta-text">上部 65 mm 來自新增手繪圖。未標明的局部高度不作為精確尺寸。</div>
+      </div>
+
+      <div class="param-group">
+        <div class="group-header">待補量參數 / Unknown Parameters</div>
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>編碼</th>
+              <th>部位說明</th>
+              <th>數值</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="param-code">U-01</td>
+              <td>接合方式、螺紋牙距及旋向</td>
+              <td class="blank-cell">待補量</td>
+              <td><span class="badge badge-unknown">Unknown</span></td>
+            </tr>
+            <tr>
+              <td class="param-code">U-02</td>
+              <td>插入深度與配合公差</td>
+              <td class="blank-cell">待補量</td>
+              <td><span class="badge badge-unknown">Unknown</span></td>
+            </tr>
+            <tr>
+              <td class="param-code">U-03</td>
+              <td>上部與底座內部精確構造</td>
+              <td class="blank-cell">待補量</td>
+              <td><span class="badge badge-unknown">Unknown</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </aside>
+
+    <!-- Right Column: Views & Export -->
+    <div class="right-column">
+
+      <!-- Panel A: Overall Third-Angle Views -->
+      <section class="panel">
+        <div class="panel-title">
+          A－整體外觀 / 第三角法三視圖 <span class="sub">Third-angle Projection</span>
+        </div>
+        <div class="svg-container">
+          <svg id="overallViews" viewBox="0 0 1000 850" role="img" aria-label="第三角法三視圖"></svg>
+        </div>
+        <!-- Hidden source SVGs used by renderer & exporter -->
+        <div hidden>
+          <svg id="front" viewBox="0 0 520 610"></svg>
+          <select id="topMode"><option value="upper">upper</option><option value="ring">ring</option><option value="base">base</option></select>
+          <svg id="topview"></svg>
+        </div>
+        <div class="legend-box">
+          <b>部位代號：</b>A＝整體外觀（僅標示整體視圖及 P01 總高度）；B＝底座；C＝上部燈頭；D＝厚度 2 mm 的環狀細部。中央桿僅使用 P04、P05 參數，不另編 ABCD 部位代號。<br>
+          <b>線條說明：</b>實線＝已確認尺寸的簡化輪廓｜藍色尺寸線＝連動標註（Pxx）｜紅色細鏈線＝中心軸線。<br>
+          上部局部曲線及未標尺寸位置為示意，非精確工程輪廓。
+        </div>
+      </section>
+
+      <!-- Section View -->
+      <section class="panel">
+        <div class="panel-title">
+          縱向剖面示意 <span class="sub">Section View</span>
+        </div>
+        <div class="two-col-grid" style="align-items: center;">
+          <div class="svg-container">
+            <svg id="sectionAA" viewBox="0 0 420 610" role="img" aria-label="沿中心軸的暫定縱向剖面"></svg>
+          </div>
+          <div class="info-card">
+            <h4>剖面判讀說明</h4>
+            <p>剖切方向：沿正視圖中心軸縱剖。</p>
+            <p>剖面斜線僅標示外觀實體的示意區域，不代表實際材料或壁厚。</p>
+            <p class="unknown-text"><b>待確認：</b>上部內孔、接頭與底座內部的精確剖面資料不足，保留空白未繪製，非正式工程剖面。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Part B -->
+      <section class="panel">
+        <div class="panel-title">
+          B－底座｜第三角法三視圖 <span class="sub">Base Component</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partB" viewBox="0 0 760 530"></svg>
+        </div>
+      </section>
+
+      <!-- Part C -->
+      <section class="panel">
+        <div class="panel-title">
+          C－上部燈頭｜第三角法三視圖 <span class="sub">Upper Lamp Head</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partC" viewBox="0 0 760 530"></svg>
+        </div>
+      </section>
+
+      <!-- Part D -->
+      <section class="panel">
+        <div class="panel-title">
+          D－環狀細部｜第三角法三視圖 <span class="sub">2 mm Ring Detail</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partD" viewBox="0 0 760 530"></svg>
+        </div>
+      </section>
+
+      <!-- Axonometric View -->
+      <section class="panel" id="axonometricPanel">
+        <div class="panel-title">
+          整體等角軸測立體圖 <span class="sub">Overall Axonometric View</span>
+        </div>
+        <p class="note-text">沿用既有尺寸與同軸上下關係；此為可連動的等角軸測外觀示意，非精確零件組裝圖。</p>
+        <div class="svg-container">
+          <svg id="axonometric" viewBox="0 0 660 670" role="img" aria-label="A 整體外觀的軸測立體示意"></svg>
+        </div>
+        <div class="info-card" style="margin-top: 14px;">
+          <h4>三處交叉核對</h4>
+          <table class="param-table">
+            <thead>
+              <tr>
+                <th>核對項目</th>
+                <th>正視／俯視／零件圖對照</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>① 整體高度與順序</td>
+                <td>P01＝480；C 上部 65＋P04 桿 395＋B 底座 P10 20</td>
+              </tr>
+              <tr>
+                <td>② 底座同心圓</td>
+                <td>P09 Ø120；R1＝6、R2＝11、R3＝15；對照 B 俯視圖</td>
+              </tr>
+              <tr>
+                <td>③ 上部外徑與環件</td>
+                <td>P02 Ø30、P03 Ø35；D 為 2 mm 環狀部分；對照 C／D 俯視圖</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Assembly Panel -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>組裝關係示意 <span class="sub">Assembly Relationships</span></span>
+          <button class="btn" id="assemblyToggle" type="button" aria-expanded="true">收合／展開</button>
+        </div>
+        <div id="assemblyContent" class="two-col-grid" style="align-items: start;">
+          <div class="svg-container">
+            <svg id="assembly" viewBox="0 0 520 520" role="img" aria-label="已確認的上部、中央桿與底座同軸示意"></svg>
+          </div>
+          <div class="info-card">
+            <h4>已確認 / Confirmed</h4>
+            <p>原始 A 上部 → 中央桿 → 原始 C 底座：上下位置與共同中心軸。</p>
+            <p>A 為整體外觀；C 為上部燈頭、B 為底座、D 為 A 上的 2 mm 環狀細部（D 非原始 b 可拆式零件）。</p>
+            <hr style="border:none; border-top:1px solid #e2e8f0; margin:10px 0;">
+            <h4>未知 / Unknown</h4>
+            <p class="unknown-text">a → b → c → d 順序未確認；小寫代號與大寫部位的對應未知。</p>
+            <p class="unknown-text">接合方式、螺紋規格與插入深度未知。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- JPEG Export Panel -->
+      <section class="panel" id="jpegExportPanel">
+        <div class="panel-title">
+          JPEG 圖面匯出 <span class="sub">Export Current Drawing</span>
+        </div>
+        <p class="note-text">依目前參數輸出高解析度 JPEG，支援單張圖面或合併所有圖面（A–D 三視圖、剖面、軸測圖與組裝示意）。</p>
+        <div class="export-grid">
+          <div class="export-controls">
+            <label class="field-label" for="jpegChoice">
+              1. 選擇圖面
+              <select id="jpegChoice">
+                <option value="overallViews">A－整體外觀（三視圖＋軸測圖）</option>
+                <option value="allDrawings">全部圖面</option>
+                <option value="partB">B－底座三視圖</option>
+                <option value="partC">C－上部燈頭三視圖</option>
+                <option value="partD">D－環狀細部三視圖</option>
+                <option value="sectionAA">縱向剖面</option>
+                <option value="axonometric">整體軸測圖</option>
+                <option value="assembly">組裝關係示意</option>
+              </select>
+            </label>
+            <div class="export-row">
+              <label class="field-label" for="paperSize">
+                2. 圖紙大小
+                <select id="paperSize">
+                  <option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option>
+                </select>
+              </label>
+              <label class="field-label" for="paperOrientation">
+                紙張方向
+                <select id="paperOrientation">
+                  <option value="portrait">直式</option>
+                  <option value="landscape">橫式</option>
+                </select>
+              </label>
+            </div>
+            <label class="field-label" for="exportScale">
+              3. 輸出比例（正投影圖）
+              <select id="exportScale"></select>
+            </label>
+            <button id="jpegDownload" type="button" hidden>一次匯出所有圖面 JPEG</button>
+            <button id="jpegSingle" class="btn" type="button" style="width:100%;">下載 JPEG</button>
+            <p id="jpegStatus" class="meta-text" role="status">尚未匯出。輸出使用白色背景與高解析度畫布。</p>
+          </div>
+
+          <div class="live-preview-box">
+            <h4>即時輸出預覽</h4>
+            <p id="liveInfo" class="meta-text" aria-live="polite"></p>
+            <div id="liveSheet"></div>
+          </div>
+        </div>
+        <div class="export-help">
+          <b>重新開啟與驗收方式</b>
+          <ol>
+            <li>調整左側參數，確認上方無紅色不合理警告。</li>
+            <li>選擇圖面與紙張尺寸後點選「下載 JPEG」。</li>
+            <li>重新開啟下載的 <code>.jpg</code> 檔，檢查輪廓、中心線、尺寸線與文字是否清晰且未被裁切。</li>
+          </ol>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// Theme palette matching original 燈具.html
+const THEME = {
+  outline: '#0f172a',
+  fill: '#f8fafc',
+  fillAlt: '#e2e8f0',
+  fillLight: '#ffffff',
+  centerline: '#ef4444',
+  dim: '#0284c7',
+  text: '#1e293b',
+  textMuted: '#64748b',
+  warn: '#d97706',
+  danger: '#dc2626'
+};
+
+const specs = [
+  ['P01', '整體總高度', 480],
+  ['P02', '上方螺紋直徑', 30],
+  ['P03', '上部 2 mm 段直徑', 35],
+  ['P04', '中央中空桿長度', 395],
+  ['P05', '中央中空桿外徑', 15],
+  ['P06', '上部曲線輪廓半徑', 8],
+  ['P07', 'b 零件整體高度', 7],
+  ['P08', 'b 零件底部內徑', 28],
+  ['P09', 'B 底座最下層直徑', 120],
+  ['P10', 'B 底座最下層高度', 20],
+  ['P11', '<strong class="radius-strong">R1</strong> B 底座中央空心孔半徑', 6],
+  ['P12', '<strong class="radius-strong">R2</strong> B 底座中央中圈半徑', 11],
+  ['P13', '<strong class="radius-strong">R3</strong> B 底座中央最外圈半徑', 15]
+];
+
+// Build scale dropdown (auto + 1:1 to 1:100)
+const scaleSelect = document.getElementById('exportScale');
+const autoOpt = document.createElement('option');
+autoOpt.value = 'auto';
+autoOpt.textContent = '自動最佳整數比例';
+scaleSelect.appendChild(autoOpt);
+for (let i = 1; i <= 100; i++) {
+  const opt = document.createElement('option');
+  opt.value = String(i);
+  opt.textContent = `1:${i}`;
+  scaleSelect.appendChild(opt);
+}
+
+// Build parameter table rows
+const paramBody = document.getElementById('paramBody');
+for (const [id, name, value] of specs) {
+  const tr = document.createElement('tr');
+  tr.dataset.param = id;
+  tr.innerHTML = `
+    <td class="param-code">${id}</td>
+    <td><label for="${id}">${name}</label><div class="param-error" hidden></div></td>
+    <td><input id="${id}" type="number" step="any" min="0.000001" value="${value}"></td>
+    <td>mm</td>
+    <td><span class="badge badge-confirmed">Confirmed</span></td>
+  `;
+  paramBody.appendChild(tr);
+}
+
+const ns = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('front');
+const topSvg = document.getElementById('topview');
+const topMode = document.getElementById('topMode');
+const alertBox = document.getElementById('alertBox');
+
+function el(tag, attrs = {}, label, parent = svg) {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  if (label !== undefined) e.textContent = label;
+  parent.appendChild(e);
+  return e;
+}
+function text(x, y, s, attrs = {}) {
+  return el('text', { x, y, 'font-size': 12, fill: THEME.text, 'font-family': 'monospace, sans-serif', ...attrs }, s);
+}
+function line(x1, y1, x2, y2, attrs = {}) {
+  return el('line', { x1, y1, x2, y2, stroke: THEME.dim, 'stroke-width': 1, ...attrs });
+}
+function dimVertical(x, y1, y2, label) {
+  line(x, y1, x, y2, { stroke: THEME.dim });
+  line(x - 5, y1, x + 5, y1, { stroke: THEME.dim });
+  line(x - 5, y2, x + 5, y2, { stroke: THEME.dim });
+  text(x + 7, (y1 + y2) / 2 + 4, label, { fill: THEME.dim, 'font-size': 11, 'font-weight': 600 });
+}
+function dimHorizontal(x1, x2, y, label) {
+  line(x1, y, x2, y, { stroke: THEME.dim });
+  line(x1, y - 5, x1, y + 5, { stroke: THEME.dim });
+  line(x2, y - 5, x2, y + 5, { stroke: THEME.dim });
+  text((x1 + x2) / 2, y - 7, label, { 'text-anchor': 'middle', fill: THEME.dim, 'font-size': 11, 'font-weight': 600 });
+}
+function getValues() {
+  const v = {};
+  for (const [id] of specs) {
+    const raw = document.getElementById(id).value;
+    v[id] = raw.trim() === '' ? NaN : Number(raw);
+  }
+  return v;
+}
+
+function render() {
+  svg.replaceChildren();
+  topSvg.replaceChildren();
+  const v = getValues();
+  let valid = true;
+  for (const [id] of specs) {
+    if (!Number.isFinite(v[id]) || v[id] <= 0) valid = false;
+  }
+
+  const upperHeight = 65;
+  const segmentSum = upperHeight + v.P04 + v.P10;
+  const difference = v.P01 - segmentSum;
+
+  document.getElementById('D_01').value = Number.isFinite(segmentSum) ? +segmentSum.toFixed(6) : '';
+  document.getElementById('D_02').value = Number.isFinite(difference) ? +difference.toFixed(6) : '';
+
+  const errors = new Map();
+  const addErr = (codes, msg) => {
+    for (const c of codes) {
+      if (!errors.has(c)) errors.set(c, []);
+      errors.get(c).push(msg);
+    }
+  };
+
+  for (const [id] of specs) {
+    if (!Number.isFinite(v[id]) || v[id] <= 0) {
+      addErr([id], `${id} 必須輸入大於 0 的有效數值`);
+    }
+  }
+  const good = (...ids) => ids.every(id => Number.isFinite(v[id]) && v[id] > 0);
+  if (good('P02', 'P03') && v.P02 > v.P03) addErr(['P02', 'P03'], `P02 (${v.P02} mm) 大於 P03 (${v.P03} mm)，與上部外形內外排列不一致。`);
+  if (good('P05', 'P03') && v.P05 > v.P03) addErr(['P05', 'P03'], `P05 (${v.P05} mm) 大於 P03 (${v.P03} mm)，與外觀寬窄關係不一致。`);
+  if (good('P08', 'P03') && v.P08 >= v.P03) addErr(['P08', 'P03'], `P08 (${v.P08} mm) 不小於 P03 (${v.P03} mm)，需人工核對配合尺寸。`);
+  if (good('P11', 'P12') && v.P11 >= v.P12) addErr(['P11', 'P12'], `R1 (${v.P11} mm) 必須小於 R2 (${v.P12} mm)。`);
+  if (good('P12', 'P13') && v.P12 >= v.P13) addErr(['P12', 'P13'], `R2 (${v.P12} mm) 必須小於 R3 (${v.P13} mm)。`);
+  if (good('P13', 'P09') && 2 * v.P13 >= v.P09) addErr(['P13', 'P09'], `中央外圈直徑 2×${v.P13}=${2 * v.P13} mm 不小於底座外徑 P09 (${v.P09} mm)。`);
+  if (good('P01', 'P04', 'P10') && Math.abs(difference) > 0.000001) {
+    addErr(['P01', 'P04', 'P10'], `高度不一致：P01=${v.P01} mm，但分段總和 65 + ${v.P04} + ${v.P10} = ${+segmentSum.toFixed(6)} mm (差值 ${difference > 0 ? '+' : ''}${+difference.toFixed(6)} mm)。`);
+  }
+
+  for (const [id] of specs) {
+    const input = document.getElementById(id);
+    const tr = input.closest('tr');
+    const errEl = tr.querySelector('.param-error');
+    const hasErr = errors.has(id);
+    tr.classList.toggle('problem', hasErr);
+    input.setAttribute('aria-invalid', hasErr ? 'true' : 'false');
+    errEl.hidden = !hasErr;
+    errEl.textContent = hasErr ? [...new Set(errors.get(id))].join('；') : '';
+  }
+
+  const issues = [...new Set([...errors.values()].flat())];
+  if (issues.length > 0) {
+    alertBox.className = 'alert-box alert-danger';
+    alertBox.innerHTML = `<strong>⚠️ 發現 ${issues.length} 項參數警告：</strong><br>` + issues.map((x, i) => `${i + 1}. ${x}`).join('<br>');
+  } else {
+    alertBox.className = 'alert-box alert-success';
+    alertBox.innerHTML = `<strong>✓ 參數閉合一致：</strong> 整體總高度與區段累加吻合 (${v.P01} mm)。`;
+  }
+
+  if (!valid) {
+    text(260, 290, '尺寸輸入無效 / Invalid dimensions', { 'text-anchor': 'middle', 'font-size': 16, fill: THEME.danger });
+    return;
+  }
+
+  const maxWidth = Math.max(v.P09, v.P03, v.P02, v.P05, v.P08);
+  const displayHeight = Math.max(v.P01, segmentSum);
+  const scale = Math.min(435 / displayHeight, 245 / maxWidth);
+  const cx = 250, y0 = 48;
+  const upperBottom = y0 + upperHeight * scale;
+  const rodBottom = upperBottom + v.P04 * scale;
+  const baseBottom = rodBottom + v.P10 * scale;
+  const wUpper = v.P03 * scale, wTop = v.P02 * scale, wRod = v.P05 * scale, wBase = v.P09 * scale;
+
+  text(15, 24, 'a-2 正視圖 / Front View', { 'font-size': 15, 'font-weight': 700, fill: '#475569' });
+
+  const uy = y0, uh = upperHeight * scale;
+  const topEnd = uy + uh * 0.235, flangeBottom = uy + uh * 0.315;
+  const flangeW = wUpper, topW = wTop, bodyW = Math.min(wUpper * 0.82, flangeW), neckW = wRod;
+  const bottomCurve = uy + uh * 0.94;
+  const xL = cx - bodyW / 2, xR = cx + bodyW / 2;
+
+  el('path', { d: `M ${cx - topW / 2} ${uy} L ${cx + topW / 2} ${uy} L ${cx + topW / 2} ${topEnd} L ${cx - topW / 2} ${topEnd} Z`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  el('rect', { x: cx - flangeW / 2, y: topEnd, width: flangeW, height: flangeBottom - topEnd, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+  el('path', { d: `M ${xL} ${flangeBottom} L ${xR} ${flangeBottom} L ${xR} ${uy + uh * 0.72} Q ${xR} ${uy + uh * 0.84} ${cx + neckW / 2} ${bottomCurve} L ${cx - neckW / 2} ${bottomCurve} Q ${xL} ${uy + uh * 0.84} ${xL} ${uy + uh * 0.72} Z`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  el('rect', { x: cx - neckW * 0.65, y: bottomCurve, width: neckW * 1.3, height: Math.max(1, upperBottom - bottomCurve), fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.4 });
+  el('rect', { x: cx - wRod / 2, y: upperBottom, width: wRod, height: v.P04 * scale, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  el('rect', { x: cx - wBase / 2, y: rodBottom, width: wBase, height: v.P10 * scale, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+
+  line(cx, y0 - 13, cx, baseBottom + 15, { stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+
+  dimVertical(56, y0, baseBottom, `A｜P01 ${v.P01} mm`);
+  dimVertical(389, y0, upperBottom, 'C｜65 mm');
+  dimVertical(389, upperBottom, rodBottom, `P04 ${v.P04} mm`);
+  dimVertical(389, rodBottom, baseBottom, `B｜P10 ${v.P10} mm`);
+  dimHorizontal(cx - wBase / 2, cx + wBase / 2, baseBottom + 39, `B｜P09 Ø${v.P09} mm`);
+  text(17, 566, `P06 R${v.P06} mm（曲線起訖位置未定）`, { 'font-size': 12, fill: THEME.textMuted });
+}
+
+function renderOverallViews() {
+  const sheet = document.getElementById('overallViews');
+  sheet.replaceChildren();
+  const E = (tag, a = {}, t, parent = sheet) => {
+    const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(a)) n.setAttribute(k, v);
+    if (t !== undefined) n.textContent = t;
+    parent.appendChild(n);
+    return n;
+  };
+  const T = (x, y, t) => E('text', { x, y, fill: '#475569', 'font-size': 15, 'font-weight': 700 }, t);
+  const v = getValues();
+  if (Object.values(v).some(n => !Number.isFinite(n) || n <= 0)) {
+    T(30, 50, '尺寸輸入無效');
+    return;
+  }
+  const scale = Math.min(435 / Math.max(v.P01, 65 + v.P04 + v.P10), 245 / Math.max(v.P09, v.P03, v.P02, v.P05, v.P08));
+  const frontGroup = E('g', { transform: 'translate(0 220)' });
+  for (const n of svg.children) {
+    if (n.tagName === 'text' && Number(n.getAttribute('y')) >= 566) continue;
+    frontGroup.appendChild(n.cloneNode(true));
+  }
+  const side = E('g', { transform: 'translate(500 220)' });
+  for (const n of svg.children) {
+    if (['path', 'rect'].includes(n.tagName) || (n.tagName === 'line' && n.getAttribute('stroke-dasharray'))) {
+      side.appendChild(n.cloneNode(true));
+    }
+  }
+  T(515, 244, 'a-3 右側視圖 / Right View');
+  T(15, 25, 'a-1 俯視圖 / Top View');
+  const cx = 250, cy = 135;
+  E('circle', { cx, cy, r: v.P09 * scale / 2, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  E('circle', { cx, cy, r: v.P03 * scale / 2, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+  E('circle', { cx, cy, r: v.P02 * scale / 2, fill: THEME.fillLight, stroke: THEME.outline, 'stroke-width': 1.5 });
+  for (const [x1, y1, x2, y2] of [[cx - 135, cy, cx + 135, cy], [cx, cy - 120, cx, cy + 120]]) {
+    E('line', { x1, y1, x2, y2, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+  }
+  E('text', { x: 390, y: 120, fill: THEME.dim, 'font-size': 12, 'font-family': 'monospace', 'font-weight': 600 }, `B｜P09 Ø${v.P09} mm`);
+  E('text', { x: 390, y: 140, fill: THEME.dim, 'font-size': 12, 'font-family': 'monospace', 'font-weight': 600 }, `P03 Ø${v.P03} mm；P02 Ø${v.P02} mm`);
+  E('text', { x: 15, y: 820, fill: THEME.textMuted, 'font-size': 12 }, `P06 R${v.P06} mm（曲線起訖位置未定）；右側視圖依同軸外形示意。`);
+}
+
+function renderSection() {
+  const sectionSvg = document.getElementById('sectionAA');
+  sectionSvg.replaceChildren();
+  const add = (tag, attrs = {}, value) => {
+    const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    if (value !== undefined) n.textContent = value;
+    sectionSvg.appendChild(n);
+    return n;
+  };
+  const v = getValues();
+  if (Object.values(v).some(x => !Number.isFinite(x) || x <= 0)) {
+    add('text', { x: 25, y: 55, fill: THEME.danger }, '參數無效，無法更新剖面');
+    return;
+  }
+  const scale = Math.min(440 / Math.max(v.P01, 65 + v.P04 + v.P10), 205 / Math.max(v.P09, v.P03));
+  const cx = 205, y = 60, up = 65 * scale, rod = v.P04 * scale, base = v.P10 * scale;
+  const tw = v.P02 * scale, fw = v.P03 * scale, rw = v.P05 * scale, bw = v.P09 * scale;
+  const defs = add('defs');
+  const pattern = document.createElementNS(ns, 'pattern');
+  pattern.setAttribute('id', 'sectionHatch');
+  pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+  pattern.setAttribute('width', '8');
+  pattern.setAttribute('height', '8');
+  pattern.setAttribute('patternTransform', 'rotate(45)');
+  const hatchLine = document.createElementNS(ns, 'line');
+  for (const [k, val] of Object.entries({ x1: 0, y1: 0, x2: 0, y2: 8, stroke: '#94a3b8', 'stroke-width': 1 })) hatchLine.setAttribute(k, val);
+  pattern.appendChild(hatchLine);
+  defs.appendChild(pattern);
+
+  const shape = (tag, attrs) => add(tag, { fill: 'url(#sectionHatch)', stroke: THEME.outline, 'stroke-width': 1.5, ...attrs });
+  shape('rect', { x: cx - tw / 2, y, width: tw, height: up * 0.235 });
+  shape('rect', { x: cx - fw / 2, y: y + up * 0.235, width: fw, height: up * 0.08 });
+  const bx = fw * 0.41, by = y + up * 0.315, end = y + up * 0.94;
+  shape('path', { d: `M ${cx - bx} ${by} H ${cx + bx} V ${y + up * 0.72} Q ${cx + bx} ${y + up * 0.85} ${cx + rw / 2} ${end} H ${cx - rw / 2} Q ${cx - bx} ${y + up * 0.85} ${cx - bx} ${y + up * 0.72} Z` });
+  shape('rect', { x: cx - rw / 2, y: y + up, width: rw, height: rod });
+  shape('rect', { x: cx - bw / 2, y: y + up + rod, width: bw, height: base });
+
+  const bore = 10 * scale;
+  add('rect', { x: cx - bore / 2, y: y + up, width: bore, height: rod, fill: '#fff', stroke: THEME.outline, 'stroke-width': 1.1 });
+  add('line', { x1: cx, y1: y - 15, x2: cx, y2: y + up + rod + base + 16, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+
+  const t = (x, yy, s, attrs = {}) => add('text', { x, y: yy, 'font-size': 12, fill: THEME.text, ...attrs }, s);
+  t(18, 25, '剖面｜中心軸縱剖（示意）', { 'font-size': 15, 'font-weight': 700, fill: '#475569' });
+  t(18, 540, `中央桿：P05 Ø${v.P05} mm；內孔 Ø10 mm`, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+  t(18, 560, '上部、底座內部：資料不足，未繪精確孔形', { fill: THEME.textMuted });
+  t(18, 582, '斜線為示意剖面，不代表材料或壁厚', { fill: THEME.textMuted });
+}
+
+function renderParts() {
+  const v = getValues();
+  for (const k of ['B', 'C', 'D']) {
+    const root = document.getElementById('part' + k);
+    root.replaceChildren();
+    const E = (tag, a, t) => {
+      const e = document.createElementNS(ns, tag);
+      for (const [key, val] of Object.entries(a)) e.setAttribute(key, val);
+      if (t !== undefined) e.textContent = t;
+      root.appendChild(e);
+      return e;
+    };
+    const T = (x, y, t, extra = {}) => E('text', { x, y, fill: THEME.text, 'font-size': 12, ...extra }, t);
+    if (Object.values(v).some(n => !Number.isFinite(n) || n <= 0)) {
+      T(20, 40, '尺寸輸入無效', { fill: THEME.danger });
+      continue;
+    }
+    const d = k === 'B' ? v.P09 : v.P03;
+    const h = k === 'B' ? v.P10 : k === 'C' ? 65 : 2;
+    const q = Math.min(150 / Math.max(d, k === 'B' ? 2 * v.P13 : v.P02), 155 / h);
+    const cx = 190, cy = 125, y = 300;
+    const shape = { fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 };
+    const L = (x1, y1, x2, y2, extra = {}) => E('line', { x1, y1, x2, y2, stroke: THEME.dim, 'stroke-width': 1, ...extra });
+    const R = (x, yy, w, hh) => E('rect', { x: x - w / 2, y: yy, width: w, height: hh, ...shape });
+    const C = (r, extra = {}) => E('circle', { cx, cy, r: r * q, ...shape, fill: 'none', ...extra });
+    const dim = (x, yy, w, label) => {
+      L(x - w / 2, yy, x + w / 2, yy);
+      for (const a of [-1, 1]) L(x + a * w / 2, yy - 5, x + a * w / 2, yy + 5);
+      T(x, yy + 17, label, { 'text-anchor': 'middle', fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+    };
+
+    T(20, 25, k.toLowerCase() + '-1 俯視圖', { 'font-weight': 700, fill: '#475569' });
+    C(d / 2, { fill: THEME.fill });
+    if (k === 'B') {
+      for (const [i, r] of [v.P11, v.P12, v.P13].entries()) {
+        C(r, i === 0 ? { fill: THEME.fillLight } : {});
+        const yy = 75 + i * 24;
+        L(cx + r * q, cy, 300, yy);
+        T(305, yy + 4, `R${i + 1} / P${11 + i} ${r} mm`, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+      }
+    }
+    if (k === 'C') C(v.P02 / 2, { fill: THEME.fillLight });
+    if (k === 'D') C(d * 0.355, { 'stroke-dasharray': '4 3', fill: THEME.fillLight });
+    if (k !== 'B') {
+      for (const sign of [-1, 1]) {
+        const x = cx + sign * d * q / 2;
+        E('path', { d: `M ${x} ${cy - 8} h ${-sign * 8} v 16 h ${sign * 8}`, fill: 'none', stroke: THEME.warn, 'stroke-dasharray': '3 3', 'stroke-width': 1.5 });
+      }
+    }
+    L(cx - 90, cy, cx + 90, cy, { stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+    L(cx, cy - 90, cx, cy + 90, { stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+    dim(cx, 225, d * q, `${k === 'B' ? 'P09' : 'P03'} Ø${d} mm`);
+    if (k === 'C') T(305, 150, `P02 Ø${v.P02} mm`, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+
+    for (const [i, x] of [190, 540].entries()) {
+      T(x - 170, k === 'B' ? 260 : 275, k.toLowerCase() + '-' + (i + 2) + (i ? ' 右側視圖' : ' 正視圖'), { 'font-weight': 700, fill: '#475569' });
+      if (k === 'C') {
+        const w = v.P02 * q, b = Math.min(d * 0.82, d) * q, neck = v.P05 * q, hh = 65 * q;
+        R(x, y, w, hh * 0.235);
+        R(x, y + hh * 0.235, d * q, hh * 0.08);
+        E('path', { d: `M ${x - b / 2} ${y + hh * 0.315} H ${x + b / 2} V ${y + hh * 0.72} Q ${x + b / 2} ${y + hh * 0.84} ${x + neck / 2} ${y + hh * 0.94} H ${x - neck / 2} Q ${x - b / 2} ${y + hh * 0.84} ${x - b / 2} ${y + hh * 0.72} Z`, ...shape });
+        R(x, y + hh * 0.94, neck * 1.3, hh * 0.06);
+      } else if (k === 'B') {
+        R(x, y, d * q, h * q);
+        const step1 = 6 * q, step2 = 10 * q;
+        R(x, y - step1, 2 * v.P13 * q, step1);
+        R(x, y - step1 - step2, 2 * v.P12 * q, step2);
+        for (const sign of [-1, 1]) L(x + sign * v.P11 * q, y - step1 - step2, x + sign * v.P11 * q, y - step1 - step2 + step2 * 0.45, { stroke: THEME.outline, 'stroke-dasharray': '4 3' });
+        const xx = x + 65;
+        for (const [a, b, label] of [[y - step1 - step2, y - step1, '10 mm'], [y - step1, y, '6 mm']]) {
+          L(xx, a, xx, b); L(xx - 4, a, xx + 4, a); L(xx - 4, b, xx + 4, b);
+          T(xx + 6, (a + b) / 2 + 4, label, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+        }
+        L(x, y - step1 - step2 - 8, x, y, { stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+      } else {
+        R(x, y, d * q, h * q);
+        for (const sign of [-1, 1]) L(x + sign * d * 0.355 * q, y, x + sign * d * 0.355 * q, y + h * q, { stroke: THEME.outline, 'stroke-width': 1.2, 'stroke-dasharray': '3 2' });
+        if (i === 0) for (const sign of [-1, 1]) L(x + sign * (d * q / 2 - 8), y, x + sign * (d * q / 2 - 8), y + h * q, { stroke: THEME.warn, 'stroke-width': 1, 'stroke-dasharray': '3 2' });
+      }
+      L(x, y - 10, x, y + h * q + 12, { stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+      L(x + 90, y, x + 90, y + h * q); L(x + 85, y, x + 95, y); L(x + 85, y + h * q, x + 95, y + h * q);
+      T(x + 97, y + h * q / 2 + 4, `${k === 'B' ? 'P10 ' : k === 'C' ? '65' : ''}${k === 'C' ? ' mm' : h + ' mm'}`, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+    }
+    T(20, 490, k === 'B' ? '凸起高度：6、10 mm；R1 為 R2 中央空心孔，虛線僅示意孔口，孔深及貫穿待確認。' : k === 'C' ? `P06 R${v.P06} mm；局部曲線與接合位置待確認。` : '內圈虛線依暫定俯視輪廓投影；缺口深度及右側投影待確認。', { fill: THEME.textMuted });
+    T(20, 512, '右側視圖依同軸外形示意；未知細部不推定。', { fill: THEME.textMuted });
+  }
+}
+
+function renderAxonometric() {
+  const axoSvg = document.getElementById('axonometric');
+  axoSvg.replaceChildren();
+  const v = getValues();
+  const E = (tag, attrs = {}, label) => {
+    const e = document.createElementNS(ns, tag);
+    for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, String(val));
+    if (label !== undefined) e.textContent = label;
+    axoSvg.appendChild(e);
+    return e;
+  };
+  const T = (x, y, label, attrs = {}) => E('text', { x, y, fill: THEME.text, 'font-size': 12, ...attrs }, label);
+  T(20, 28, 'A｜整體等角軸測圖', { 'font-size': 16, 'font-weight': 700, fill: '#475569' });
+  if (Object.values(v).some(n => !Number.isFinite(n) || n <= 0)) {
+    T(55, 100, '參數無效，無法建立立體示意', { fill: THEME.danger });
+    return;
+  }
+  const scale = Math.min(1.05, 470 / Math.max(v.P01, 65 + v.P04 + v.P10), 230 / Math.max(v.P09, v.P03));
+  const cx = 310, top = 80;
+  const yTop = top, yUpper = top + 65 * scale, yBase = yUpper + v.P04 * scale, yBottom = yBase + v.P10 * scale;
+  const rx = d => d * scale * Math.sqrt(3 / 2) / 2;
+  const ry = d => rx(d) / Math.sqrt(3);
+  const ellipse = (y, d, fill) => E('ellipse', { cx, cy: y, rx: rx(d), ry: ry(d), fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  const arc = (y, d) => `A ${rx(d)} ${ry(d)} 0 0 0 ${cx + rx(d)} ${y}`;
+  const cyl = (y1, y2, d, fill) => {
+    const r = rx(d);
+    E('path', { d: `M ${cx - r} ${y1} L ${cx - r} ${y2} ${arc(y2, d)} L ${cx + r} ${y1} Z`, fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+    ellipse(y1, d, '#ffffff');
+  };
+
+  cyl(yBase, yBottom, v.P09, '#e2e8f0');
+  cyl(yUpper, yBase, v.P05, '#f1f5f9');
+  const dUpper = v.P02, dFlange = v.P03;
+  const yFlange = yTop + 25 * scale, yRing = yFlange + 2 * scale;
+  const bodyD = dUpper, endD = v.P05 * 1.35, r = rx(bodyD), re = rx(endD), yb = yUpper - 3 * scale;
+  cyl(yb, yUpper, endD, '#cbd5e1');
+  E('path', { d: `M ${cx - r} ${yRing} L ${cx - r} ${yb - 12 * scale} Q ${cx - r} ${yb - 5 * scale} ${cx - re} ${yb} ${arc(yb, endD)} Q ${cx + r} ${yb - 5 * scale} ${cx + r} ${yb - 12 * scale} L ${cx + r} ${yRing} Z`, fill: '#f8fafc', stroke: THEME.outline, 'stroke-width': 1.5 });
+  cyl(yFlange, yRing, dFlange, '#e2e8f0');
+  cyl(yTop, yFlange, dUpper, '#f8fafc');
+
+  E('path', { d: `M ${cx} ${yTop - 22} V ${yTop - ry(dUpper) - 2} M ${cx} ${yBottom + ry(v.P09) + 2} v 14`, fill: 'none', stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+
+  const leader = (x1, y1, x2, y2, label) => {
+    E('path', { d: `M ${x1} ${y1} L ${x2 - 8} ${y2 - 4} L ${x2} ${y2 - 4}`, fill: 'none', stroke: THEME.dim, 'stroke-width': 1.1 });
+    T(x2 + 6, y2, label, { fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 });
+  };
+  leader(cx + rx(dUpper), yTop + 13 * scale, 405, 105, `C｜P02 Ø${v.P02} mm`);
+  leader(cx + rx(dFlange), yFlange, 405, 142, `D｜P03 Ø${v.P03} mm (2 mm)`);
+  leader(cx + rx(v.P05), yUpper + v.P04 * scale * 0.45, 405, 322, `P04 ${v.P04} mm｜桿長`);
+  leader(cx + rx(v.P09), yBase, 405, 510, `B｜P09 Ø${v.P09} mm`);
+
+  T(24, 608, `A｜P01 ${v.P01} mm   ·   C 65 mm   ·   B｜P10 ${v.P10} mm`, { 'font-family': 'monospace', 'font-weight': 600, fill: THEME.text });
+  T(24, 632, '上部過渡曲線、接合與內部構造：待確認', { fill: '#92400e' });
+  if (Math.abs(v.P01 - (65 + v.P04 + v.P10)) > 0.00001) {
+    T(24, 654, '注意：P01 與區段高度合計不一致', { fill: THEME.danger, 'font-weight': 700 });
+  }
+}
+
+function renderAssembly() {
+  const assemblySvg = document.getElementById('assembly');
+  assemblySvg.replaceChildren();
+  const E = (tag, attrs = {}, value) => {
+    const e = document.createElementNS(ns, tag);
+    for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, String(val));
+    if (value !== undefined) e.textContent = value;
+    assemblySvg.appendChild(e);
+    return e;
+  };
+  const v = getValues();
+  if (Object.values(v).some(x => !Number.isFinite(x) || x <= 0)) {
+    E('text', { x: 260, y: 245, 'text-anchor': 'middle', fill: THEME.danger }, '尺寸輸入無效');
+    return;
+  }
+  const s = Math.min(390 / (65 + v.P04 + v.P10), 230 / v.P09), cx = 210, y = 55;
+  const upper = 65 * s, rod = v.P04 * s, base = v.P10 * s;
+  const topW = v.P02 * s, flangeW = v.P03 * s, rodW = v.P05 * s, baseW = v.P09 * s;
+  const rect = (x, yy, w, h, fill) => E('rect', { x, y: yy, width: w, height: h, fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  const label = (x, yy, t, opts = {}) => E('text', { x, y: yy, 'font-size': 12, fill: THEME.text, ...opts }, t);
+
+  rect(cx - topW / 2, y, topW, upper * 0.24, THEME.fill);
+  rect(cx - flangeW / 2, y + upper * 0.24, flangeW, upper * 0.1, THEME.fillAlt);
+  E('path', { d: `M ${cx - flangeW * 0.43} ${y + upper * 0.34} L ${cx + flangeW * 0.43} ${y + upper * 0.34} L ${cx + flangeW * 0.43} ${y + upper * 0.72} Q ${cx + flangeW * 0.43} ${y + upper * 0.89} ${cx + rodW / 2} ${y + upper} L ${cx - rodW / 2} ${y + upper} Q ${cx - flangeW * 0.43} ${y + upper * 0.89} ${cx - flangeW * 0.43} ${y + upper * 0.72} Z`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  rect(cx - rodW / 2, y + upper, rodW, rod, THEME.fill);
+  rect(cx - baseW / 2, y + upper + rod, baseW, base, THEME.fillAlt);
+  E('line', { x1: cx, y1: y - 18, x2: cx, y2: y + upper + rod + base + 18, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+
+  label(275, y + upper * 0.5, 'C－上部（屬於 A）');
+  label(275, y + upper + rod * 0.46, '中央桿（P04）');
+  label(295, y + upper + rod + base * 0.8, 'B－底座（屬於 A）');
+  label(18, 24, '已確認上下位置與共同軸線', { 'font-size': 15, 'font-weight': 700, fill: '#475569' });
+  label(18, 490, 'a → b → c → d：Unknown（未建立四零件排列）', { fill: '#92400e' });
+  label(18, 508, '局部輪廓示意；非組裝尺寸／接合方式證據', { 'font-size': 11, fill: THEME.textMuted });
+}
+
+// JPEG Export Logic
+const jpegButton = document.getElementById('jpegDownload');
+const jpegStatus = document.getElementById('jpegStatus');
+const jpegNames = {
+  assembly: '組裝關係示意',
+  partB: 'B_底座三視圖',
+  partC: 'C_燈頭三視圖',
+  partD: 'D_環狀細部三視圖',
+  overallViews: 'A_第三角法三視圖',
+  sectionAA: '縱向剖面',
+  axonometric: 'A_整體軸測圖',
+  allDrawings: 'A-D_全部圖面'
+};
+
+function unitsPerMM(id) {
+  const v = getValues();
+  const H = Math.max(v.P01, 65 + v.P04 + v.P10);
+  if (id === 'overallViews') return Math.min(435 / H, 245 / Math.max(v.P09, v.P03, v.P02, v.P05, v.P08));
+  if (id === 'sectionAA') return Math.min(440 / H, 205 / Math.max(v.P09, v.P03));
+  if (['partB', 'partC', 'partD'].includes(id)) {
+    const d = id === 'partB' ? v.P09 : v.P03;
+    const h = id === 'partB' ? v.P10 : id === 'partC' ? 65 : 2;
+    return Math.min(150 / Math.max(d, id === 'partB' ? 2 * v.P13 : v.P02), 155 / h);
+  }
+  return null;
+}
+
+function bestDenominator(fit, u, mmPerUnit) {
+  return Math.max(1, Math.ceil(1 / (fit * u * mmPerUnit) - 1e-9));
+}
+
+async function exportCurrentJPEG(selected, previewOnly = false, revision = 0) {
+  if (!previewOnly) document.getElementById('jpegSingle').disabled = true;
+  jpegStatus.textContent = '正在建立預覽／JPEG，請稍候…';
+  let objectURL = null;
+  try {
+    const invalid = [...document.querySelectorAll('#paramBody input')].some(input => !Number.isFinite(Number(input.value)) || input.value.trim() === '' || Number(input.value) <= 0);
+    if (invalid) throw new Error('參數包含空白、非數值或非正數，請先修正紅色欄位。');
+    const id = typeof selected === 'string' ? selected : 'allDrawings';
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await document.fonts.ready;
+
+    const sizes = { A4: [210, 297], A3: [297, 420], A2: [420, 594], A1: [594, 841], A0: [841, 1189] };
+    const paper = document.getElementById('paperSize').value;
+    let [pw, ph] = sizes[paper];
+    const landscape = document.getElementById('paperOrientation').value === 'landscape';
+    if (landscape) [pw, ph] = [ph, pw];
+    const px = 300 / 25.4;
+    const fixed = Number(document.getElementById('exportScale').value);
+    const margin = 6;
+    const outW = Math.round(pw * px), outH = Math.round(ph * px);
+
+    const root = document.createElementNS(ns, 'svg');
+    root.setAttribute('xmlns', ns);
+    root.setAttribute('viewBox', `0 0 ${pw} ${ph}`);
+    root.setAttribute('width', outW);
+    root.setAttribute('height', outH);
+
+    const E = (tag, a, t, parent = root) => {
+      const e = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+      if (t !== undefined) e.textContent = t;
+      parent.appendChild(e);
+      return e;
+    };
+    const L = (x1, y1, x2, y2) => E('line', { x1, y1, x2, y2, stroke: '#1e293b', 'stroke-width': 0.25 });
+    const T = (x, y, t, size = 2.8) => E('text', { x, y, 'font-size': size, fill: '#0f172a', 'font-family': 'Arial, "Noto Sans TC", sans-serif' }, t);
+
+    E('rect', { width: pw, height: ph, fill: 'white' });
+    E('rect', { x: margin, y: margin, width: pw - 12, height: ph - 12, fill: 'none', stroke: '#0f172a', 'stroke-width': 0.4 });
+    const names = { overallViews: 'A－整體外觀', partB: 'B－底座', partC: 'C－上部燈頭', partD: 'D－環狀細部', sectionAA: '剖面', axonometric: '整體軸測圖', assembly: '組裝關係示意', allDrawings: 'A–D 全部圖面' };
+    T(9, 11, names[id], 4);
+    const W = pw - 18, H = ph - 44, x = 9, y = 15;
+
+    let cells;
+    if (id === 'allDrawings') {
+      const ids = ['overallViews', 'partB', 'partC', 'partD', 'sectionAA', 'axonometric', 'assembly'];
+      cells = landscape
+        ? [[ids[0], x, y, W * 0.48, H * 0.65], ...ids.slice(1, 5).map((k, i) => [k, x + W * 0.48 + (i % 2) * W * 0.26, y + Math.floor(i / 2) * H * 0.325, W * 0.26, H * 0.325]), [ids[5], x, y + H * 0.65, W * 0.5, H * 0.35], [ids[6], x + W * 0.5, y + H * 0.65, W * 0.5, H * 0.35]]
+        : [[ids[0], x, y, W, H * 0.4], ...ids.slice(1).map((k, i) => [k, x + (i % 2) * W / 2, y + H * 0.4 + Math.floor(i / 2) * H * 0.2, W / 2, H * 0.2])];
+    } else if (id === 'overallViews') {
+      cells = landscape
+        ? [[id, x, y, W * 0.68, H], ['axonometric', x + W * 0.68, y, W * 0.32, H]]
+        : [[id, x, y, W, H * 0.72], ['axonometric', x, y + H * 0.72, W, H * 0.28]];
+    } else {
+      cells = [[id, x, y, W, H]];
+    }
+
+    let denominator = null;
+    for (const [key, cx, cy, cw, ch] of cells) {
+      const live = document.getElementById(key);
+      const b = live.getBBox();
+      if (!b.width || !b.height) throw new Error('圖面尚未建立');
+      const pad = 5;
+      const vb = { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad };
+      const u = unitsPerMM(key);
+      const fit = Math.min((cw - 4) / vb.width, (ch - 9) / vb.height);
+      const den = u ? (fixed || bestDenominator(fit, u, 1)) : null;
+      const k = u ? 1 / (den * u) : fit;
+      if (k > fit + 1e-8) throw new Error(names[key] + ' 無法容納所選比例，請調整紙張或比例。');
+      if (key === id) denominator = den;
+
+      if (cells.length > 1) {
+        E('rect', { x: cx + 0.5, y: cy + 0.5, width: cw - 1, height: ch - 1, fill: 'none', stroke: '#64748b', 'stroke-width': 0.18 });
+        T(cx + 2, cy + 4, names[key], 2.6);
+      }
+      const part = live.cloneNode(true);
+      part.removeAttribute('id');
+      part.removeAttribute('style');
+      for (const [a, val] of Object.entries({ x: cx + (cw - vb.width * k) / 2, y: cy + 5 + (ch - 9 - vb.height * k) / 2, width: vb.width * k, height: vb.height * k, viewBox: `${vb.x} ${vb.y} ${vb.width} ${vb.height}` })) {
+        part.setAttribute(a, val);
+      }
+      for (const e of part.querySelectorAll('*')) {
+        if (e.hasAttribute('stroke') && e.getAttribute('stroke') !== 'none') e.setAttribute('stroke', '#0f172a');
+        if (e.hasAttribute('fill') && !['none', 'white', '#ffffff'].includes(e.getAttribute('fill')) && !e.getAttribute('fill').startsWith('url(')) {
+          e.setAttribute('fill', e.tagName === 'text' ? '#0f172a' : '#ffffff');
+        }
+        if (e.tagName === 'text') e.setAttribute('font-family', 'Arial, "Noto Sans TC", sans-serif');
+      }
+      root.appendChild(part);
+      if (cells.length > 1) T(cx + 2, cy + ch - 1.5, den ? `1:${den}` : '示意｜非工程比例', 2.2);
+    }
+
+    const ty = ph - 25, tx = pw - 88;
+    E('rect', { x: tx, y: ty, width: 82, height: 19, fill: 'white', stroke: '#0f172a', 'stroke-width': 0.3 });
+    L(tx, ty + 7, pw - 6, ty + 7);
+    L(tx, ty + 13, pw - 6, ty + 13);
+    L(tx + 42, ty + 7, tx + 42, ph - 6);
+    T(tx + 2, ty + 5, '燈具｜' + names[id], 3.2);
+    T(tx + 2, ty + 11, '圖號：' + (id === 'allDrawings' ? 'A–D' : id === 'overallViews' ? 'A' : id.startsWith('part') ? id.slice(-1) : '示意'));
+    T(tx + 44, ty + 11, '單位：mm');
+    T(tx + 2, ty + 17, denominator ? `比例 1:${denominator}` : id === 'allDrawings' ? '各圖獨立比例' : '非工程比例');
+    T(tx + 44, ty + 17, paper + '｜第三角法');
+
+    if (denominator) {
+      const n = [100, 50, 20, 10, 5, 1].find(n => n / denominator < tx - 18) || 1;
+      const w = n / denominator;
+      L(9, ph - 12, 9 + w, ph - 12);
+      L(9, ph - 13, 9, ph - 11);
+      L(9 + w, ph - 13, 9 + w, ph - 11);
+      T(9, ph - 8, `${n} mm`, 2.4);
+    }
+
+    if (previewOnly) {
+      if (revision !== previewRevision) return;
+      const host = document.getElementById('liveSheet');
+      root.removeAttribute('width');
+      root.removeAttribute('height');
+      root.style.cssText = 'width:100%;height:auto;display:block';
+      host.replaceChildren(root);
+      document.getElementById('liveInfo').textContent = `${paper} ｜ ${pw} × ${ph} mm ｜ ${outW} × ${outH} px ｜ ${denominator ? `比例 1:${denominator}` : id === 'allDrawings' ? '各圖獨立比例' : '示意圖'}`;
+      jpegStatus.textContent = '預覽已更新。';
+      document.getElementById('jpegSingle').disabled = false;
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('無法建立畫布');
+    const blob = new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml;charset=utf-8' });
+    objectURL = URL.createObjectURL(blob);
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('SVG 轉換失敗'));
+      img.src = objectURL;
+    });
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const jpegBlob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('JPEG 編碼失敗。')), 'image/jpeg', 0.96));
+    const downloadURL = URL.createObjectURL(jpegBlob);
+    const a = document.createElement('a');
+    a.href = downloadURL;
+    a.download = `1153208_${jpegNames[id] || '全部圖面'}_${canvas.width}x${canvas.height}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(downloadURL), 60000);
+    jpegStatus.textContent = `已建立 ${canvas.width} × ${canvas.height} 像素 JPEG：${a.download}`;
+  } catch (error) {
+    if (previewOnly) {
+      if (revision === previewRevision) {
+        document.getElementById('liveSheet').textContent = '無法容納目前設定，請調整紙張或比例。';
+        document.getElementById('liveInfo').textContent = error.message;
+        document.getElementById('jpegSingle').disabled = true;
+        jpegStatus.textContent = error.message;
+      }
+      return;
+    }
+    jpegStatus.textContent = `匯出未完成：${error.message}`;
+  } finally {
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    if (!previewOnly) schedulePreview();
+  }
+}
+
+let previewRevision = 0, previewTimer;
+function schedulePreview() {
+  const rev = ++previewRevision;
+  clearTimeout(previewTimer);
+  document.getElementById('jpegSingle').disabled = true;
+  document.getElementById('liveInfo').textContent = '正在更新預覽…';
+  previewTimer = setTimeout(() => exportCurrentJPEG(document.getElementById('jpegChoice').value, true, rev), 100);
+}
+
+function updateAll() {
+  render();
+  renderOverallViews();
+  renderSection();
+  renderParts();
+  renderAxonometric();
+  renderAssembly();
+  schedulePreview();
+}
+
+for (const [id] of specs) {
+  document.getElementById(id).addEventListener('input', updateAll);
+}
+for (const id of ['jpegChoice', 'paperSize', 'paperOrientation', 'exportScale']) {
+  document.getElementById(id).addEventListener('change', schedulePreview);
+}
+document.getElementById('jpegSingle').addEventListener('click', () => exportCurrentJPEG(document.getElementById('jpegChoice').value, false));
+jpegButton.addEventListener('click', () => exportCurrentJPEG('allDrawings', false));
+document.getElementById('assemblyToggle').addEventListener('click', () => {
+  const c = document.getElementById('assemblyContent');
+  c.hidden = !c.hidden;
+  document.getElementById('assemblyToggle').setAttribute('aria-expanded', String(!c.hidden));
+});
+
+updateAll();
+</script>
+</body>
+</html>

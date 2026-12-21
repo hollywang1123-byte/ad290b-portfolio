@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摩卡壺暫定外觀模擬器 / Moka Pot Exterior Simulator</title>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --accent-color: #0284c7;
+      --accent-hover: #0369a1;
+      --warning-bg: #fef2f2;
+      --warning-border: #fecaca;
+      --warning-text: #dc2626;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #16a34a;
+      --centerline-color: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Disclaimer Banner */
+    .disclaimer-banner {
+      background-color: #334155;
+      color: #f8fafc;
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .disclaimer-zh {
+      font-weight: 600;
+    }
+    .disclaimer-en {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Main Layout */
+    .main-container {
+      display: grid;
+      grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      min-width: 0;
+    }
+
+    .left-panel {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1024px) {
+      .left-panel {
+        position: static;
+        max-height: none;
+        overflow-y: visible;
+      }
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title span.sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    /* Status Warnings */
+    .alert-box {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .alert-danger {
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+    }
+    .alert-success {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Tables */
+    .param-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .group-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-color);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .param-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .param-table th, .param-table td {
+      padding: 7px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    .param-table th {
+      background-color: #f1f5f9;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .param-table tr.problem {
+      background-color: var(--warning-bg);
+    }
+
+    .param-code {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .param-error {
+      color: var(--warning-text);
+      font-size: 11px;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-confirmed { background: #e0f2fe; color: #0369a1; }
+    .badge-est { background: #fef3c7; color: #92400e; }
+    .badge-derived { background: #f3e8ff; color: #6b21a8; }
+
+    /* Inputs & Controls */
+    input[type="number"] {
+      width: 68px;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+    input[type="number"][aria-invalid="true"] {
+      border-color: var(--warning-text);
+      background-color: #fff;
+    }
+    input[readonly] {
+      background-color: #f1f5f9;
+      color: var(--text-secondary);
+      border-color: transparent;
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #ffffff;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    select:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+
+    .note-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+
+    .meta-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* SVG Viewport */
+    .svg-container {
+      width: 100%;
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .svg-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Sub-grids inside panels */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 768px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-card {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .info-card h4 {
+      font-size: 13px;
+      color: var(--accent-color);
+      margin-bottom: 6px;
+    }
+    .info-card p {
+      margin-bottom: 6px;
+    }
+    .info-card .unknown-text {
+      color: #92400e;
+    }
+
+    .legend-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+    .legend-box b {
+      color: var(--text-primary);
+    }
+
+    /* Export Panel */
+    .export-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .export-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .live-preview-box {
+      background-color: #f1f5f9;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .live-preview-box h4 {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    #liveSheet {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+      min-height: 120px;
+    }
+    #liveSheet svg {
+      width: 100%;
+      height: auto;
+      max-height: 75vh;
+      display: block;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Disclaimer Banner -->
+  <div class="disclaimer-banner">
+    <div class="disclaimer-zh">摩卡壺暫定外觀模擬器：用於檢查量測參數、各部位比例與工程視圖，不能取代正式加工圖。</div>
+    <div class="disclaimer-en">Provisional exterior simulator: default values are read from photos, please verify against the actual object.</div>
+  </div>
+
+  <div class="main-container">
+
+    <!-- Left Panel: Parameters Control -->
+    <aside class="panel left-panel">
+      <div class="panel-title">
+        參數控制 <span class="sub">Parameters Control</span>
+      </div>
+
+      <div id="alertBox" class="alert-box alert-success" role="status">等待檢查</div>
+
+      <div class="param-group">
+        <div class="group-header">量測參數 / Measured Parameters (M01–M20)</div>
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>編碼</th>
+              <th>對應部位</th>
+              <th>數值</th>
+              <th>單位</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="paramBody"></tbody>
+        </table>
+      </div>
+
+      <div class="param-group">
+        <div class="group-header">導出參數 / Derived Parameters</div>
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>編碼</th>
+              <th>計算公式</th>
+              <th>數值</th>
+              <th>單位</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="param-code">D-01</td>
+              <td>分段總高 (M02+M03+M04+M05+M06)</td>
+              <td><input type="number" id="D_01" value="145" readonly></td>
+              <td>mm</td>
+              <td><span class="badge badge-derived">Derived</span></td>
+            </tr>
+            <tr>
+              <td class="param-code">D-02</td>
+              <td>總高差值 (M01 − D-01)</td>
+              <td><input type="number" id="D_02" value="0" readonly></td>
+              <td>mm</td>
+              <td><span class="badge badge-derived">Derived</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="meta-text">未標明的壁厚、螺紋牙距與內部圓角皆列為待確認，圖面以示意表示。</div>
+      </div>
+
+      <div class="meta-text">資料來源：實測標註照片（未命名的作品 1、2 及外觀圖）。</div>
+    </aside>
+
+    <!-- Right Column: Views & Export -->
+    <div class="right-column">
+
+      <!-- Panel A: Overall Third-Angle Views -->
+      <section class="panel">
+        <div class="panel-title">
+          A－整體外觀 / 第三角法三視圖 <span class="sub">Third-angle Projection</span>
+        </div>
+        <div class="svg-container">
+          <svg id="overallViews" viewBox="0 0 1000 760" role="img" aria-label="摩卡壺第三角法三視圖"></svg>
+        </div>
+        <div class="legend-box">
+          <b>部位代號：</b>A＝整體外觀；B＝上壺與把手／頂蓋；C＝下壺底座；D＝粉槽漏斗。<br>
+          <b>線條說明：</b>實線＝已確認尺寸的簡化輪廓｜藍色尺寸線＝連動標註（Mxx）｜紅色細鏈線＝中心軸線｜虛線＝內部暫定位置。
+        </div>
+      </section>
+
+      <!-- Section View -->
+      <section class="panel">
+        <div class="panel-title">
+          縱向剖面示意 <span class="sub">Section View</span>
+        </div>
+        <div class="two-col-grid" style="align-items: center;">
+          <div class="svg-container">
+            <svg id="sectionAA" viewBox="0 0 460 500" role="img" aria-label="沿中心軸的暫定縱向剖面"></svg>
+          </div>
+          <div class="info-card">
+            <h4>剖面判讀說明</h4>
+            <p>剖切方向：沿正視圖中心軸縱剖。</p>
+            <p>斜線僅標示外觀實體的示意區域，不代表實際壁厚。</p>
+            <p class="unknown-text"><b>待確認：</b>內部壁厚、螺紋與出液管路資料不足，非正式工程剖面。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Part B -->
+      <section class="panel">
+        <div class="panel-title">
+          B－上壺與頂蓋｜第三角法三視圖 <span class="sub">Upper Body &amp; Lid</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partB" viewBox="0 0 760 440"></svg>
+        </div>
+      </section>
+
+      <!-- Part C -->
+      <section class="panel">
+        <div class="panel-title">
+          C－下壺底座｜第三角法三視圖 <span class="sub">Lower Base</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partC" viewBox="0 0 760 440"></svg>
+        </div>
+      </section>
+
+      <!-- Part D -->
+      <section class="panel">
+        <div class="panel-title">
+          D－粉槽與濾網｜第三角法三視圖 <span class="sub">Funnel &amp; Filter</span>
+        </div>
+        <div class="svg-container">
+          <svg id="partD" viewBox="0 0 760 440"></svg>
+        </div>
+      </section>
+
+      <!-- Axonometric View -->
+      <section class="panel" id="axonometricPanel">
+        <div class="panel-title">
+          整體等角軸測立體圖 <span class="sub">Overall Axonometric View</span>
+        </div>
+        <p class="note-text">沿用左側尺寸參數即時更新；展示八角上下壺、頂蓋鈕、壺嘴與把手之空間相對位置（NTS 示意）。</p>
+        <div class="svg-container">
+          <svg id="axonometric" viewBox="0 0 660 560" role="img" aria-label="摩卡壺軸測立體示意"></svg>
+        </div>
+        <div class="info-card" style="margin-top: 14px;">
+          <h4>三處交叉核對</h4>
+          <table class="param-table">
+            <thead>
+              <tr>
+                <th>核對項目</th>
+                <th>正視／俯視／零件圖對照</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>① 整體高度</td>
+                <td>M01＝145；頂蓋(20+10)＋上壺 50＋腰身 15＋下壺 50</td>
+              </tr>
+              <tr>
+                <td>② 八角與腰身</td>
+                <td>上下壺外徑 M07/M08 75；中腰圓徑 M09 Ø60</td>
+              </tr>
+              <tr>
+                <td>③ 粉槽尺寸</td>
+                <td>外徑 M15 Ø50、濾網 M16 Ø45；總高 20+5+25=50</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="unknown-text" style="margin-top: 8px;"><b>待確認：</b>內部螺紋規格、壁厚、把手鉚接／轉軸細節、安全閥實際位置與尺寸。</p>
+        </div>
+      </section>
+
+      <!-- Assembly Panel -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>組裝關係示意 <span class="sub">Assembly Relationships</span></span>
+          <button class="btn" id="assemblyToggle" type="button" aria-expanded="true">收合／展開</button>
+        </div>
+        <div id="assemblyContent" class="two-col-grid" style="align-items: start;">
+          <div class="svg-container">
+            <svg id="assembly" viewBox="0 0 520 500" role="img" aria-label="摩卡壺上下壺與粉槽同軸爆炸示意"></svg>
+          </div>
+          <div class="info-card">
+            <h4>已確認 / Confirmed</h4>
+            <p>B 上壺 → D 粉槽漏斗 → C 下壺底座，三者共中心軸組裝。</p>
+            <p>D 粉槽上緣（Ø50）置入下壺口部上方，下管伸入下壺內部。</p>
+            <hr style="border:none; border-top:1px solid #e2e8f0; margin:10px 0;">
+            <h4>未知 / Unknown</h4>
+            <p class="unknown-text">墊圈厚度、濾網片固定方式與螺紋規格待實測補充。</p>
+            <p class="unknown-text">爆炸間距僅為顯示用途，不改變實體尺寸。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- JPEG Export Panel -->
+      <section class="panel" id="jpegExportPanel">
+        <div class="panel-title">
+          JPEG 圖面匯出 <span class="sub">含雙向 100 mm 校準線</span>
+        </div>
+        <p class="note-text">選擇圖面與紙張比例後即時更新預覽，符合比例輸出要求（正投影圖附水平／垂直 100 mm 校準線）。</p>
+        <div class="export-grid">
+          <div class="export-controls">
+            <label class="field-label" for="jpegChoice">
+              1. 選擇圖面
+              <select id="jpegChoice">
+                <option value="overallViews">A－整體外觀（三視圖＋軸測圖）</option>
+                <option value="allDrawings">全部圖面</option>
+                <option value="partB">B－上壺與頂蓋三視圖</option>
+                <option value="partC">C－下壺底座三視圖</option>
+                <option value="partD">D－粉槽漏斗三視圖</option>
+                <option value="sectionAA">縱向剖面</option>
+                <option value="axonometric">整體軸測圖</option>
+                <option value="assembly">組裝關係示意</option>
+              </select>
+            </label>
+            <div class="export-row">
+              <label class="field-label" for="paperSize">
+                2. 圖紙大小
+                <select id="paperSize">
+                  <option>A4</option><option>A3</option><option>A2</option>
+                </select>
+              </label>
+              <label class="field-label" for="paperOrientation">
+                紙張方向
+                <select id="paperOrientation">
+                  <option value="portrait">直式</option>
+                  <option value="landscape">橫式</option>
+                </select>
+              </label>
+            </div>
+            <label class="field-label" for="exportScale">
+              3. 輸出比例（正投影圖）
+              <select id="exportScale">
+                <option value="auto">自動最佳整數比例</option>
+                <option value="1">1:1</option>
+                <option value="2">1:2</option>
+                <option value="3">1:3</option>
+                <option value="4">1:4</option>
+                <option value="5">1:5</option>
+              </select>
+            </label>
+            <button id="jpegSingle" class="btn" type="button" style="width:100%;">下載 JPEG</button>
+            <p id="jpegStatus" class="meta-text" role="status">尚未匯出。列印時請選「實際大小 / 100%」，先量水平與垂直 100 mm 校準線。</p>
+          </div>
+
+          <div class="live-preview-box">
+            <h4>即時輸出預覽</h4>
+            <p id="liveInfo" class="meta-text" aria-live="polite"></p>
+            <div id="liveSheet"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// Theme palette matching 燈具.html
+const THEME = {
+  outline: '#0f172a',
+  fill: '#f8fafc',
+  fillAlt: '#e2e8f0',
+  fillLight: '#ffffff',
+  dark: '#334155',
+  darkStroke: '#0f172a',
+  centerline: '#ef4444',
+  dim: '#0284c7',
+  text: '#1e293b',
+  textMuted: '#64748b',
+  warn: '#92400e',
+  danger: '#dc2626'
+};
+
+const specs = [
+  ['M01', '整體總高度', 145, '實測加總'],
+  ['M02', '頂蓋鈕高度', 20, '照片判讀'],
+  ['M03', '壺蓋斜邊高度', 10, '照片判讀'],
+  ['M04', '上壺身高度', 50, '照片判讀'],
+  ['M05', '中腰/環帶高度', 15, '照片判讀'],
+  ['M06', '下壺身高度', 50, '照片判讀'],
+  ['M07', '上壺八角外徑', 75, '照片判讀'],
+  ['M08', '下壺底八角外徑', 75, '照片判讀'],
+  ['M09', '腰身/底圓直徑', 60, '照片判讀'],
+  ['M10', '把手突出寬度', 35, '照片判讀'],
+  ['M11', '壺嘴突出長度', 20, '照片判讀'],
+  ['M12', '頂蓋鈕上徑', 20, '照片判讀'],
+  ['M13', '頂蓋鈕頸徑', 15, '照片判讀'],
+  ['M14', '單邊長度參考', 30, '照片判讀'],
+  ['M15', '粉槽外徑', 50, '照片判讀'],
+  ['M16', '濾網內徑', 45, '照片判讀'],
+  ['M17', '粉槽碗部直筒高', 20, '照片判讀'],
+  ['M18', '粉槽錐部高', 5, '照片判讀'],
+  ['M19', '粉槽下管長度', 25, '照片判讀'],
+  ['M20', '粉槽下管外徑', 10, '照片判讀']
+];
+
+const paramBody = document.getElementById('paramBody');
+for (const [id, name, value, st] of specs) {
+  const tr = document.createElement('tr');
+  tr.dataset.param = id;
+  const badgeClass = st === '實測加總' ? 'badge-confirmed' : 'badge-est';
+  tr.innerHTML = `
+    <td class="param-code">${id}</td>
+    <td><label for="${id}">${name}</label><div class="param-error" hidden></div></td>
+    <td><input id="${id}" type="number" step="any" min="0.000001" value="${value}"></td>
+    <td>mm</td>
+    <td><span class="badge ${badgeClass}">${st}</span></td>
+  `;
+  paramBody.appendChild(tr);
+}
+
+const ns = 'http://www.w3.org/2000/svg';
+function getV() {
+  const v = {};
+  let ok = true;
+  for (const [id] of specs) {
+    const raw = document.getElementById(id).value;
+    v[id] = raw.trim() === '' ? NaN : Number(raw);
+    if (!Number.isFinite(v[id]) || v[id] <= 0) ok = false;
+  }
+  return { v, ok };
+}
+function addEl(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, String(val));
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+function dimV(p, x, y1, y2, label, right = true) {
+  addEl(p, 'line', { x1: x, y1, x2: x, y2, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'line', { x1: x - 5, y1, x2: x + 5, y2: y1, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'line', { x1: x - 5, y1: y2, x2: x + 5, y2, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'text', { x: right ? x + 7 : x - 7, y: (y1 + y2) / 2 + 4, 'font-size': 11, 'font-family': 'monospace', 'font-weight': 600, 'text-anchor': right ? 'start' : 'end', fill: THEME.dim }, label);
+}
+function dimH(p, x1, x2, y, label, below = false) {
+  addEl(p, 'line', { x1, y1: y, x2, y2: y, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'line', { x1, y1: y - 5, x2: x1, y2: y + 5, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'line', { x1: x2, y1: y - 5, x2: x2, y2: y + 5, stroke: THEME.dim, 'stroke-width': 1 });
+  addEl(p, 'text', { x: (x1 + x2) / 2, y: below ? y + 15 : y - 6, 'font-size': 11, 'font-family': 'monospace', 'font-weight': 600, 'text-anchor': 'middle', fill: THEME.dim }, label);
+}
+function octagonPoints(cx, cy, d, rot = 0) {
+  const r = (d / 2) / Math.cos(Math.PI / 8);
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = rot + i * Math.PI / 4 + Math.PI / 8;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return pts.join(' ');
+}
+
+function validate(v) {
+  const segSum = v.M02 + v.M03 + v.M04 + v.M05 + v.M06;
+  const diff = v.M01 - segSum;
+  document.getElementById('D_01').value = Number.isFinite(segSum) ? +segSum.toFixed(4) : '';
+  document.getElementById('D_02').value = Number.isFinite(diff) ? +diff.toFixed(4) : '';
+
+  const errors = new Map();
+  const add = (codes, msg) => {
+    for (const c of codes) {
+      if (!errors.has(c)) errors.set(c, []);
+      errors.get(c).push(msg);
+    }
+  };
+  for (const [id] of specs) {
+    if (!Number.isFinite(v[id]) || v[id] <= 0) add([id], `${id} 必須大於 0`);
+  }
+  if (Number.isFinite(diff) && Math.abs(diff) > 0.001) {
+    add(['M01', 'M02', 'M03', 'M04', 'M05', 'M06'], `總高不一致：M01=${v.M01} mm，分段加總=${+segSum.toFixed(4)} mm`);
+  }
+  if (v.M16 >= v.M15) add(['M15', 'M16'], '濾網內徑 M16 必須小於粉槽外徑 M15');
+  if (v.M09 > v.M07) add(['M07', 'M09'], '中腰直徑 M09 不應大於上壺外徑 M07');
+  if (v.M09 > v.M08) add(['M08', 'M09'], '中腰直徑 M09 不應大於下壺外徑 M08');
+
+  for (const [id] of specs) {
+    const input = document.getElementById(id);
+    const tr = input.closest('tr');
+    const errEl = tr.querySelector('.param-error');
+    const hasErr = errors.has(id);
+    tr.classList.toggle('problem', hasErr);
+    input.setAttribute('aria-invalid', hasErr ? 'true' : 'false');
+    errEl.hidden = !hasErr;
+    errEl.textContent = hasErr ? [...new Set(errors.get(id))].join('；') : '';
+  }
+
+  const issues = [...new Set([...errors.values()].flat())];
+  const alertBox = document.getElementById('alertBox');
+  if (issues.length > 0) {
+    alertBox.className = 'alert-box alert-danger';
+    alertBox.innerHTML = `<strong>⚠️ 發現 ${issues.length} 項參數警告：</strong><br>` + issues.map((x, i) => `${i + 1}. ${x}`).join('<br>');
+  } else {
+    alertBox.className = 'alert-box alert-success';
+    alertBox.innerHTML = `<strong>✓ 參數檢查通過：</strong> 整體總高度與分段累加吻合 (${v.M01} mm)。`;
+  }
+}
+
+function drawMokaElevation(p, cx, yTop, v, s, showSide = false) {
+  const y0 = yTop, y1 = y0 + v.M02 * s, y2 = y1 + v.M03 * s, y3 = y2 + v.M04 * s, y4 = y3 + v.M05 * s, y5 = y4 + v.M06 * s;
+  const wKnobT = v.M12 * s, wKnobB = v.M13 * s, wTop = v.M07 * s, wWaist = v.M09 * s, wBot = v.M08 * s;
+
+  // 頂蓋鈕
+  addEl(p, 'polygon', { points: `${cx - wKnobT / 2},${y0} ${cx + wKnobT / 2},${y0} ${cx + wKnobB / 2},${y1} ${cx - wKnobB / 2},${y1}`, fill: THEME.dark, stroke: THEME.darkStroke, 'stroke-width': 1.4 });
+  // 壺蓋斜邊
+  addEl(p, 'polygon', { points: `${cx - wKnobB / 2},${y1} ${cx + wKnobB / 2},${y1} ${cx + wTop / 2},${y2} ${cx - wTop / 2},${y2}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  // 上壺身
+  addEl(p, 'polygon', { points: `${cx - wTop / 2},${y2} ${cx + wTop / 2},${y2} ${cx + wWaist / 2},${y3} ${cx - wWaist / 2},${y3}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(p, 'line', { x1: cx - wTop * 0.2, y1: y2, x2: cx - wWaist * 0.2, y2: y3, stroke: THEME.outline, 'stroke-width': 1 });
+  addEl(p, 'line', { x1: cx + wTop * 0.2, y1: y2, x2: cx + wWaist * 0.2, y2: y3, stroke: THEME.outline, 'stroke-width': 1 });
+  // 中腰環帶
+  addEl(p, 'rect', { x: cx - wWaist / 2, y: y3, width: wWaist, height: v.M05 * s, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+  // 下壺身
+  addEl(p, 'polygon', { points: `${cx - wWaist / 2},${y4} ${cx + wWaist / 2},${y4} ${cx + wBot / 2},${y5} ${cx - wBot / 2},${y5}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(p, 'line', { x1: cx - wWaist * 0.2, y1: y4, x2: cx - wBot * 0.2, y2: y5, stroke: THEME.outline, 'stroke-width': 1 });
+  addEl(p, 'line', { x1: cx + wWaist * 0.2, y1: y4, x2: cx + wBot * 0.2, y2: y5, stroke: THEME.outline, 'stroke-width': 1 });
+
+  if (!showSide) {
+    const sp = v.M11 * s;
+    addEl(p, 'polygon', { points: `${cx - wTop / 2},${y2} ${cx - wTop / 2 - sp},${y2 + 2 * s} ${cx - wTop / 2 + 2 * s},${y2 + 18 * s} ${cx - wTop / 2 + 2 * s},${y2}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.4 });
+    const hW = v.M10 * s, hx = cx + wTop / 2;
+    addEl(p, 'path', { d: `M ${hx - 2} ${y2 + 2 * s} Q ${hx + hW * 1.15} ${y2 - 2 * s} ${hx + hW} ${y2 + 20 * s} Q ${hx + hW * 0.8} ${y3 + 4 * s} ${hx - wTop * 0.08} ${y3 - 4 * s}`, fill: 'none', stroke: THEME.dark, 'stroke-width': Math.max(4, 7 * s), 'stroke-linecap': 'round' });
+  }
+  addEl(p, 'line', { x1: cx, y1: y0 - 15, x2: cx, y2: y5 + 15, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+}
+
+function renderOverallViews(v, ok) {
+  const sheet = document.getElementById('overallViews');
+  sheet.replaceChildren();
+  if (!ok) { addEl(sheet, 'text', { x: 30, y: 50, fill: THEME.danger }, '尺寸輸入無效'); return; }
+  const H = Math.max(v.M01, v.M02 + v.M03 + v.M04 + v.M05 + v.M06);
+  const s = Math.min(340 / H, 210 / Math.max(v.M07 + v.M10 + v.M11, v.M08));
+
+  addEl(sheet, 'text', { x: 20, y: 28, 'font-size': 15, 'font-weight': 700, fill: '#475569' }, 'a-1 俯視圖 / Top View');
+  const cx = 270, cy = 135;
+  addEl(sheet, 'polygon', { points: octagonPoints(cx, cy, v.M07 * s), fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(sheet, 'circle', { cx, cy, r: v.M12 * s / 2, fill: THEME.dark, stroke: THEME.darkStroke, 'stroke-width': 1.3 });
+  addEl(sheet, 'polygon', { points: `${cx - v.M07 * s / 2},${cy - 10 * s} ${cx - v.M07 * s / 2 - v.M11 * s},${cy} ${cx - v.M07 * s / 2},${cy + 10 * s}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.4 });
+  addEl(sheet, 'rect', { x: cx + v.M07 * s / 2, y: cy - 5 * s, width: v.M10 * s, height: 10 * s, rx: 4, fill: THEME.dark });
+  addEl(sheet, 'line', { x1: cx - 120, y1: cy, x2: cx + 130, y2: cy, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+  addEl(sheet, 'line', { x1: cx, y1: cy - 100, x2: cx, y2: cy + 100, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+  dimH(sheet, cx - v.M07 * s / 2, cx + v.M07 * s / 2, cy + v.M07 * s / 2 + 24, `M07 ${v.M07} mm`, true);
+  dimH(sheet, cx - v.M07 * s / 2 - v.M11 * s, cx - v.M07 * s / 2, cy - v.M07 * s / 2 - 18, `M11 ${v.M11}`);
+  dimH(sheet, cx + v.M07 * s / 2, cx + v.M07 * s / 2 + v.M10 * s, cy - v.M07 * s / 2 - 18, `M10 ${v.M10}`);
+
+  const yTop = 310;
+  addEl(sheet, 'text', { x: 20, y: 285, 'font-size': 15, 'font-weight': 700, fill: '#475569' }, 'a-2 正視圖 / Front View');
+  drawMokaElevation(sheet, cx, yTop, v, s, false);
+  dimV(sheet, 75, yTop, yTop + H * s, `M01 ${v.M01} mm`, false);
+  const ys = [yTop, yTop + v.M02 * s, yTop + (v.M02 + v.M03) * s, yTop + (v.M02 + v.M03 + v.M04) * s, yTop + (v.M02 + v.M03 + v.M04 + v.M05) * s, yTop + H * s];
+  const labels = [`M02 ${v.M02}`, `M03 ${v.M03}`, `M04 ${v.M04}`, `M05 ${v.M05}`, `M06 ${v.M06}`];
+  for (let i = 0; i < 5; i++) dimV(sheet, 450, ys[i], ys[i + 1], labels[i], true);
+  dimH(sheet, cx - v.M08 * s / 2, cx + v.M08 * s / 2, ys[5] + 28, `M08 ${v.M08} mm`, true);
+
+  const rx = 740;
+  addEl(sheet, 'text', { x: 590, y: 285, 'font-size': 15, 'font-weight': 700, fill: '#475569' }, 'a-3 右側視圖 / Right View');
+  drawMokaElevation(sheet, rx, yTop, v, s, true);
+  addEl(sheet, 'rect', { x: rx - 5 * s, y: ys[2] + 4 * s, width: 10 * s, height: v.M04 * s * 0.85, rx: 4, fill: THEME.dark });
+  dimH(sheet, rx - v.M09 * s / 2, rx + v.M09 * s / 2, ys[5] + 28, `M09 Ø${v.M09} mm`, true);
+  addEl(sheet, 'text', { x: 20, y: 735, 'font-size': 12, fill: THEME.textMuted }, '註：第三角法配置（俯視在上、右側視在右）。把手曲率與壺嘴斜角為照片示意，非精確模具曲線。');
+}
+
+function renderSection(v, ok) {
+  const svg = document.getElementById('sectionAA');
+  svg.replaceChildren();
+  if (!ok) { addEl(svg, 'text', { x: 20, y: 50, fill: THEME.danger }, '參數無效'); return; }
+  const H = Math.max(v.M01, v.M02 + v.M03 + v.M04 + v.M05 + v.M06);
+  const s = Math.min(350 / H, 220 / v.M07);
+  const cx = 230, y0 = 60;
+  const defs = addEl(svg, 'defs');
+  const pat = document.createElementNS(ns, 'pattern');
+  pat.setAttribute('id', 'secHatch');
+  pat.setAttribute('patternUnits', 'userSpaceOnUse');
+  pat.setAttribute('width', '8');
+  pat.setAttribute('height', '8');
+  pat.setAttribute('patternTransform', 'rotate(45)');
+  const ln = document.createElementNS(ns, 'line');
+  for (const [k, val] of Object.entries({ x1: 0, y1: 0, x2: 0, y2: 8, stroke: '#94a3b8', 'stroke-width': 1 })) ln.setAttribute(k, val);
+  pat.appendChild(ln);
+  defs.appendChild(pat);
+
+  const y1 = y0 + v.M02 * s, y2 = y1 + v.M03 * s, y3 = y2 + v.M04 * s, y4 = y3 + v.M05 * s, y5 = y4 + v.M06 * s;
+  const wall = Math.max(2, 3 * s);
+  addEl(svg, 'polygon', { points: `${cx - v.M07 * s / 2},${y2} ${cx + v.M07 * s / 2},${y2} ${cx + v.M09 * s / 2},${y3} ${cx + v.M08 * s / 2},${y5} ${cx - v.M08 * s / 2},${y5} ${cx - v.M09 * s / 2},${y3}`, fill: 'url(#secHatch)', stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'polygon', { points: `${cx - v.M07 * s / 2 + wall},${y2 + wall} ${cx + v.M07 * s / 2 - wall},${y2 + wall} ${cx + v.M09 * s / 2 - wall},${y3} ${cx + v.M08 * s / 2 - wall},${y5 - wall} ${cx - v.M08 * s / 2 + wall},${y5 - wall} ${cx - v.M09 * s / 2 + wall},${y3}`, fill: '#fff', stroke: THEME.outline, 'stroke-width': 1 });
+  const fw = v.M15 * s, fh1 = v.M17 * s, fh2 = v.M18 * s, fh3 = v.M19 * s, sw = v.M20 * s;
+  addEl(svg, 'polygon', { points: `${cx - fw / 2},${y3} ${cx + fw / 2},${y3} ${cx + fw / 2},${y3 + fh1} ${cx + sw / 2},${y3 + fh1 + fh2} ${cx + sw / 2},${y3 + fh1 + fh2 + fh3} ${cx - sw / 2},${y3 + fh1 + fh2 + fh3} ${cx - sw / 2},${y3 + fh1 + fh2} ${cx - fw / 2},${y3 + fh1}`, fill: THEME.fillAlt, stroke: THEME.dim, 'stroke-width': 1.3, 'stroke-dasharray': '4 2' });
+  addEl(svg, 'line', { x1: cx, y1: y0 - 10, x2: cx, y2: y5 + 16, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+  addEl(svg, 'text', { x: 16, y: 28, 'font-size': 15, 'font-weight': 700, fill: '#475569' }, '剖面｜中心軸縱剖（示意）');
+  addEl(svg, 'text', { x: 16, y: 455, 'font-size': 12, fill: THEME.dim, 'font-family': 'monospace', 'font-weight': 600 }, `虛線為粉槽 D（Ø${v.M15} × ${v.M17 + v.M18 + v.M19} mm）組入位置`);
+  addEl(svg, 'text', { x: 16, y: 478, 'font-size': 11, fill: THEME.warn }, '壁厚、螺紋牙距及上壺出液柱均待確認。');
+}
+
+function renderParts(v, ok) {
+  const pB = document.getElementById('partB'); pB.replaceChildren();
+  const pC = document.getElementById('partC'); pC.replaceChildren();
+  const pD = document.getElementById('partD'); pD.replaceChildren();
+  if (!ok) return;
+
+  // B: 上壺與頂蓋
+  const hB = v.M02 + v.M03 + v.M04, sB = Math.min(130 / v.M07, 150 / hB);
+  addEl(pB, 'text', { x: 20, y: 26, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, 'b-1 俯視圖');
+  addEl(pB, 'polygon', { points: octagonPoints(180, 115, v.M07 * sB), fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(pB, 'circle', { cx: 180, cy: 115, r: v.M12 * sB / 2, fill: THEME.dark });
+  dimH(pB, 180 - v.M07 * sB / 2, 180 + v.M07 * sB / 2, 205, `M07 ${v.M07} mm`, true);
+  for (const [i, x] of [180, 520].entries()) {
+    addEl(pB, 'text', { x: x - 140, y: 245, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, i ? 'b-3 右側視圖' : 'b-2 正視圖');
+    const y = 260, y1 = y + v.M02 * sB, y2 = y1 + v.M03 * sB, y3 = y2 + v.M04 * sB;
+    addEl(pB, 'polygon', { points: `${x - v.M12 * sB / 2},${y} ${x + v.M12 * sB / 2},${y} ${x + v.M13 * sB / 2},${y1} ${x - v.M13 * sB / 2},${y1}`, fill: THEME.dark });
+    addEl(pB, 'polygon', { points: `${x - v.M13 * sB / 2},${y1} ${x + v.M13 * sB / 2},${y1} ${x + v.M07 * sB / 2},${y2} ${x - v.M07 * sB / 2},${y2}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+    addEl(pB, 'polygon', { points: `${x - v.M07 * sB / 2},${y2} ${x + v.M07 * sB / 2},${y2} ${x + v.M09 * sB / 2},${y3} ${x - v.M09 * sB / 2},${y3}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+    addEl(pB, 'line', { x1: x, y1: y - 10, x2: x, y2: y3 + 10, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+    dimV(pB, x + 85, y, y3, `${hB} mm`);
+  }
+
+  // C: 下壺底座
+  const hC = v.M05 + v.M06, sC = Math.min(130 / v.M08, 150 / hC);
+  addEl(pC, 'text', { x: 20, y: 26, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, 'c-1 俯視圖');
+  addEl(pC, 'polygon', { points: octagonPoints(180, 115, v.M08 * sC), fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(pC, 'circle', { cx: 180, cy: 115, r: v.M09 * sC / 2, fill: THEME.fillLight, stroke: THEME.outline, 'stroke-width': 1.3, 'stroke-dasharray': '4 2' });
+  dimH(pC, 180 - v.M08 * sC / 2, 180 + v.M08 * sC / 2, 205, `M08 ${v.M08} mm`, true);
+  for (const [i, x] of [180, 520].entries()) {
+    addEl(pC, 'text', { x: x - 140, y: 245, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, i ? 'c-3 右側視圖' : 'c-2 正視圖');
+    const y = 260, y1 = y + v.M05 * sC, y2 = y1 + v.M06 * sC;
+    addEl(pC, 'rect', { x: x - v.M09 * sC / 2, y, width: v.M09 * sC, height: v.M05 * sC, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+    addEl(pC, 'polygon', { points: `${x - v.M09 * sC / 2},${y1} ${x + v.M09 * sC / 2},${y1} ${x + v.M08 * sC / 2},${y2} ${x - v.M08 * sC / 2},${y2}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+    addEl(pC, 'line', { x1: x, y1: y - 10, x2: x, y2: y2 + 10, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+    dimV(pC, x + 85, y, y2, `${hC} mm`);
+  }
+
+  // D: 粉槽漏斗
+  const hD = v.M17 + v.M18 + v.M19, sD = Math.min(130 / v.M15, 150 / hD);
+  addEl(pD, 'text', { x: 20, y: 26, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, 'd-1 俯視圖');
+  addEl(pD, 'circle', { cx: 180, cy: 115, r: v.M15 * sD / 2, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(pD, 'circle', { cx: 180, cy: 115, r: v.M16 * sD / 2, fill: THEME.fillLight, stroke: THEME.outline, 'stroke-width': 1.2 });
+  dimH(pD, 180 - v.M15 * sD / 2, 180 + v.M15 * sD / 2, 205, `M15 Ø${v.M15} mm`, true);
+  for (const [i, x] of [180, 520].entries()) {
+    addEl(pD, 'text', { x: x - 140, y: 245, 'font-size': 14, 'font-weight': 700, fill: '#475569' }, i ? 'd-3 右側視圖' : 'd-2 正視圖');
+    const y = 260, y1 = y + v.M17 * sD, y2 = y1 + v.M18 * sD, y3 = y2 + v.M19 * sD;
+    addEl(pD, 'polygon', { points: `${x - v.M15 * sD / 2},${y} ${x + v.M15 * sD / 2},${y} ${x + v.M15 * sD / 2},${y1} ${x + v.M20 * sD / 2},${y2} ${x + v.M20 * sD / 2},${y3} ${x - v.M20 * sD / 2},${y3} ${x - v.M20 * sD / 2},${y2} ${x - v.M15 * sD / 2},${y1}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+    addEl(pD, 'line', { x1: x, y1: y - 10, x2: x, y2: y3 + 10, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+    dimV(pD, x + 85, y, y3, `${hD} mm`);
+  }
+}
+
+function renderAxonometric(v, ok) {
+  const svg = document.getElementById('axonometric');
+  svg.replaceChildren();
+  addEl(svg, 'text', { x: 20, y: 28, 'font-size': 16, 'font-weight': 700, fill: '#475569' }, 'A｜整體等角軸測圖（NTS 示意）');
+  if (!ok) return;
+  const s = Math.min(2.2, 360 / v.M01);
+  const cx = 300, yBase = 450;
+  const rx = d => d * s * 0.5, ry = d => d * s * 0.2;
+  const yWaist = yBase - v.M06 * s, yUpperBot = yWaist - v.M05 * s, yTop = yUpperBot - v.M04 * s, yLid = yTop - v.M03 * s, yKnob = yLid - v.M02 * s;
+
+  addEl(svg, 'path', { d: `M ${cx - rx(v.M08)} ${yBase} L ${cx - rx(v.M09)} ${yWaist} L ${cx + rx(v.M09)} ${yWaist} L ${cx + rx(v.M08)} ${yBase} A ${rx(v.M08)} ${ry(v.M08)} 0 0 1 ${cx - rx(v.M08)} ${yBase} Z`, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'rect', { x: cx - rx(v.M09), y: yUpperBot, width: 2 * rx(v.M09), height: v.M05 * s, fill: '#cbd5e1', stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'path', { d: `M ${cx - rx(v.M09)} ${yUpperBot} L ${cx - rx(v.M07)} ${yTop} L ${cx + rx(v.M07)} ${yTop} L ${cx + rx(v.M09)} ${yUpperBot} Z`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'ellipse', { cx, cy: yTop, rx: rx(v.M07), ry: ry(v.M07), fill: '#ffffff', stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'polygon', { points: `${cx - rx(v.M12)},${yKnob} ${cx + rx(v.M12)},${yKnob} ${cx + rx(v.M13)},${yLid} ${cx - rx(v.M13)},${yLid}`, fill: THEME.dark });
+  addEl(svg, 'ellipse', { cx, cy: yKnob, rx: rx(v.M12), ry: ry(v.M12), fill: '#475569' });
+  addEl(svg, 'path', { d: `M ${cx + rx(v.M07)} ${yTop + 5} Q ${cx + rx(v.M07) + v.M10 * s * 1.2} ${yTop - 5} ${cx + rx(v.M07) + v.M10 * s * 0.9} ${yUpperBot - 8}`, fill: 'none', stroke: THEME.dark, 'stroke-width': 10, 'stroke-linecap': 'round' });
+  addEl(svg, 'polygon', { points: `${cx - rx(v.M07)},${yTop} ${cx - rx(v.M07) - v.M11 * s},${yTop + 4} ${cx - rx(v.M07) + 4},${yTop + 28}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.4 });
+  addEl(svg, 'text', { x: 24, y: 525, 'font-size': 12, 'font-family': 'monospace', 'font-weight': 600, fill: THEME.dim }, `M01 總高 ${v.M01} mm ｜ M07/M08 外徑 ${v.M07}/${v.M08} mm ｜ M09 Ø${v.M09} mm`);
+}
+
+function renderAssembly(v, ok) {
+  const svg = document.getElementById('assembly');
+  svg.replaceChildren();
+  if (!ok) return;
+  const s = Math.min(1.6, 230 / v.M01), cx = 230;
+  addEl(svg, 'text', { x: 20, y: 26, 'font-size': 15, 'font-weight': 700, fill: '#475569' }, '同軸組裝爆炸示意（NTS）');
+  addEl(svg, 'polygon', { points: `${cx - v.M07 * s / 2},90 ${cx + v.M07 * s / 2},90 ${cx + v.M09 * s / 2},${90 + v.M04 * s} ${cx - v.M09 * s / 2},${90 + v.M04 * s}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'text', { x: 315, y: 125, 'font-size': 13, fill: THEME.text }, 'B－上壺與頂蓋');
+  const dy = 210;
+  addEl(svg, 'polygon', { points: `${cx - v.M15 * s / 2},${dy} ${cx + v.M15 * s / 2},${dy} ${cx + v.M15 * s / 2},${dy + v.M17 * s} ${cx + v.M20 * s / 2},${dy + (v.M17 + v.M18) * s} ${cx + v.M20 * s / 2},${dy + (v.M17 + v.M18 + v.M19) * s} ${cx - v.M20 * s / 2},${dy + (v.M17 + v.M18 + v.M19) * s} ${cx - v.M20 * s / 2},${dy + (v.M17 + v.M18) * s} ${cx - v.M15 * s / 2},${dy + v.M17 * s}`, fill: THEME.fillAlt, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'text', { x: 315, y: 235, 'font-size': 13, fill: THEME.text }, 'D－粉槽漏斗');
+  const cy = 335;
+  addEl(svg, 'rect', { x: cx - v.M09 * s / 2, y: cy, width: v.M09 * s, height: v.M05 * s, fill: '#cbd5e1', stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'polygon', { points: `${cx - v.M09 * s / 2},${cy + v.M05 * s} ${cx + v.M09 * s / 2},${cy + v.M05 * s} ${cx + v.M08 * s / 2},${cy + (v.M05 + v.M06) * s} ${cx - v.M08 * s / 2},${cy + (v.M05 + v.M06) * s}`, fill: THEME.fill, stroke: THEME.outline, 'stroke-width': 1.5 });
+  addEl(svg, 'text', { x: 315, y: 385, 'font-size': 13, fill: THEME.text }, 'C－下壺底座');
+  addEl(svg, 'line', { x1: cx, y1: 55, x2: cx, y2: 465, stroke: THEME.centerline, 'stroke-dasharray': '10 4 2 4', 'stroke-width': 1 });
+}
+
+function addCalibrationLines(root, pw, ph) {
+  const hx = 15, hy = ph - 10;
+  addEl(root, 'line', { x1: hx, y1: hy, x2: hx + 100, y2: hy, stroke: '#0f172a', 'stroke-width': 0.4 });
+  for (let i = 0; i <= 100; i += 10) {
+    const len = (i === 0 || i === 50 || i === 100) ? 3 : 1.8;
+    addEl(root, 'line', { x1: hx + i, y1: hy - len, x2: hx + i, y2: hy, stroke: '#0f172a', 'stroke-width': 0.3 });
+  }
+  addEl(root, 'text', { x: hx + 50, y: hy + 4.2, 'font-size': 2.4, 'text-anchor': 'middle', fill: '#0f172a' }, '水平校準線：紙上應為 100 mm');
+
+  const vx = pw - 10, vy = 20;
+  addEl(root, 'line', { x1: vx, y1: vy, x2: vx, y2: vy + 100, stroke: '#0f172a', 'stroke-width': 0.4 });
+  for (let i = 0; i <= 100; i += 10) {
+    const len = (i === 0 || i === 50 || i === 100) ? 3 : 1.8;
+    addEl(root, 'line', { x1: vx - len, y1: vy + i, x2: vx, y2: vy + i, stroke: '#0f172a', 'stroke-width': 0.3 });
+  }
+  addEl(root, 'text', { x: vx - 4, y: vy + 50, 'font-size': 2.4, 'text-anchor': 'middle', fill: '#0f172a', transform: `rotate(-90 ${vx - 4} ${vy + 50})` }, '垂直校準線：紙上應為 100 mm');
+}
+
+async function exportJPEG(previewOnly = false) {
+  const { ok } = getV();
+  const status = document.getElementById('jpegStatus');
+  if (!ok) { status.textContent = '參數無效，請先修正紅框欄位。'; return; }
+  const id = document.getElementById('jpegChoice').value;
+  const paper = document.getElementById('paperSize').value;
+  const sizes = { A4: [210, 297], A3: [297, 420], A2: [420, 594] };
+  let [pw, ph] = sizes[paper];
+  if (document.getElementById('paperOrientation').value === 'landscape') [pw, ph] = [ph, pw];
+  const root = document.createElementNS(ns, 'svg');
+  root.setAttribute('xmlns', ns);
+  root.setAttribute('viewBox', `0 0 ${pw} ${ph}`);
+  addEl(root, 'rect', { width: pw, height: ph, fill: 'white' });
+  addEl(root, 'rect', { x: 6, y: 6, width: pw - 12, height: ph - 12, fill: 'none', stroke: '#0f172a', 'stroke-width': 0.4 });
+  addEl(root, 'text', { x: 10, y: 12, 'font-size': 4, 'font-weight': 'bold', fill: '#0f172a' }, '摩卡壺圖面｜' + document.getElementById('jpegChoice').selectedOptions[0].text);
+  addCalibrationLines(root, pw, ph);
+
+  const live = document.getElementById(id === 'allDrawings' ? 'overallViews' : id);
+  const clone = live.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.setAttribute('x', 10);
+  clone.setAttribute('y', 16);
+  clone.setAttribute('width', pw - 24);
+  clone.setAttribute('height', ph - 42);
+  root.appendChild(clone);
+
+  addEl(root, 'text', { x: 10, y: ph - 18, 'font-size': 2.6, fill: '#334155' }, `圖紙：${paper} ｜ 單位：mm ｜ 列印請選 100% 實際大小`);
+
+  if (previewOnly) {
+    root.style.cssText = 'width:100%;height:auto;display:block';
+    document.getElementById('liveSheet').replaceChildren(root);
+    document.getElementById('liveInfo').textContent = `${paper} ｜ ${pw}×${ph} mm ｜ 含雙向 100 mm 校準線`;
+    return;
+  }
+  const px = 300 / 25.4, canvas = document.createElement('canvas');
+  canvas.width = Math.round(pw * px);
+  canvas.height = Math.round(ph * px);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const blob = new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  const jpg = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(jpg);
+  a.download = `MokaPot_${id}_${paper}.jpg`;
+  a.click();
+  status.textContent = `已匯出：${a.download}（請以 100% 比例列印並先量測 100 mm 校準線）。`;
+}
+
+function updateAll() {
+  const { v, ok } = getV();
+  validate(v);
+  renderOverallViews(v, ok);
+  renderSection(v, ok);
+  renderParts(v, ok);
+  renderAxonometric(v, ok);
+  renderAssembly(v, ok);
+  exportJPEG(true);
+}
+
+for (const [id] of specs) {
+  document.getElementById(id).addEventListener('input', updateAll);
+}
+document.getElementById('assemblyToggle').addEventListener('click', () => {
+  const c = document.getElementById('assemblyContent');
+  c.hidden = !c.hidden;
+  document.getElementById('assemblyToggle').setAttribute('aria-expanded', String(!c.hidden));
+});
+['jpegChoice', 'paperSize', 'paperOrientation', 'exportScale'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => exportJPEG(true));
+});
+document.getElementById('jpegSingle').addEventListener('click', () => exportJPEG(false));
+
+updateAll();
+</script>
+</body>
+</html>
